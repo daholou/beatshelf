@@ -44,7 +44,7 @@ The master gain includes a fixed boost of 4 *(tune)*. Layers leave headroom for 
 
 The depth filter uses Q −3, which adds no resonance.
 
-Limiter settings *(tune)*: `threshold -12`, `knee 12`, `ratio 12`, `attack 0.003`, `release 0.25`.
+Limiter settings *(tune)*: `threshold -12`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1. A slower attack let crackles through at 1.2, which distorts.
 
 ## 3. Audio engine
 
@@ -167,14 +167,16 @@ Each layer ends in a fixed **trim** gain, set in the layer list, so all layers s
 
 A development-only page, `audition.html`, for telling a bug from a matter of taste. `npm run dev` serves it, and the production build leaves it out.
 
-- **Isolate:** play one layer alone, at each stage: raw source, after the filters, finished layer, through the channel strip.
-- **Compare:** switch between two versions of a recipe while they play, matched in loudness. The louder version always seems better, so an unmatched comparison misleads.
+- **Isolate:** play one layer alone, at each stage: raw source, parts of the recipe, finished layer, and as in the app (through the channel strip).
+- **Compare:** switch between two versions of a recipe while they play, matched in loudness. The louder version always seems better, so an unmatched comparison misleads. Other versions are listed in `src/audition/variants.ts`; remove them once decided.
+- **Balance:** play all layers together at the same volume setting and adjust each one, to find the trims.
 - **Repeat:** use a fixed random seed, so a problem can be reproduced exactly.
 - **Check:** render each layer with `OfflineAudioContext` and report pass or fail:
   - every value is a finite number
   - the peak stays below 1
   - no jump at a loop join larger than those within the noise itself
-  - most of the energy lies in the layer's expected frequency range
+  - at least 80% of the energy lies in the layer's expected frequency range
+  - every layer together at full volume stays at or below 1 after the limiter
 
 **Reading the result:** a failed check is a bug, so fix the code. If every check passes but it sounds wrong, it is taste, so adjust the recipe.
 
@@ -321,7 +323,13 @@ beatshelf/
     │   ├── sources.ts         # loops, doubled loops, oscillators
     │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
     │   └── layers/            # rain, brown, wind, crackle, drone, index (the list and trims)
-    ├── audition/              # listening page and its checks
+    ├── audition/              # listening page (development only)
+    │   ├── Audition.tsx       # the page
+    │   ├── player.ts          # plays stages, versions and the balance mix
+    │   ├── views.ts           # what can be played for each layer, matched in loudness
+    │   ├── variants.ts        # other versions of a recipe
+    │   ├── checks.ts          # the automatic checks
+    │   └── analysis.ts        # peak, loudness, energy by frequency (tested)
     ├── state/
     │   ├── mix.ts             # MixState types, defaults, sanitizing (tested)
     │   ├── presets.ts

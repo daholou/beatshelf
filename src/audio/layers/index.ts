@@ -16,11 +16,11 @@ export interface LayerDefinition {
 }
 
 export const LAYERS: readonly LayerDefinition[] = [
-  { id: 'rain', name: 'Soft Rain', trim: 1, create: createRain },
-  { id: 'brown', name: 'Deep Rumble', trim: 1, create: createBrown },
-  { id: 'wind', name: 'Night Wind', trim: 1, create: createWind },
-  { id: 'crackle', name: 'Campfire', trim: 1, create: createCrackle },
-  { id: 'drone', name: 'Warm Drone', trim: 1, create: createDrone },
+  { id: 'rain', name: 'Soft Rain', trim: 0.85, create: createRain },
+  { id: 'brown', name: 'Deep Rumble', trim: 0.46, create: createBrown },
+  { id: 'wind', name: 'Night Wind', trim: 1.23, create: createWind },
+  { id: 'crackle', name: 'Campfire', trim: 1.3, create: createCrackle },
+  { id: 'drone', name: 'Warm Drone', trim: 0.24, create: createDrone },
 ];
 
 /** Builds a layer and adds its trim as the last stage. */

@@ -40,7 +40,7 @@ Before calling a change done, run build, test and lint.
 
 ## Hard rules
 
-1. **Audio stays in `src/audio/`.** React never creates or touches an `AudioContext` or `AudioNode`. It only uses the `AudioEngine` interface.
+1. **Audio stays in `src/audio/`.** React never creates or touches an `AudioContext` or `AudioNode`. It only uses the `AudioEngine` interface. The one exception is the development-only listening page, whose audio code stays in the non-React files of `src/audition/`.
 2. **Generators only make sound.** Volume, mute, pan and depth belong to the channel strip.
 3. **No per-frame data in React state.** The canvas calls `engine.getAnalyserData()` inside its own animation loop.
 4. **No clicks.** Once a node is running, never assign an `AudioParam`'s `.value`. Use the smoothing methods in SPEC.md section 5. Setting initial values before a node starts is fine.

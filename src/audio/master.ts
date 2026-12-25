@@ -23,9 +23,9 @@ export function createMasterChain(
   const fade = new GainNode(ctx, { gain: initial.fade });
   const limiter = new DynamicsCompressorNode(ctx, {
     threshold: -12,
-    knee: 12,
-    ratio: 12,
-    attack: 0.003,
+    knee: 6,
+    ratio: 20,
+    attack: 0.001,
     release: 0.25,
   });
   master.connect(fade).connect(limiter).connect(ctx.destination);
