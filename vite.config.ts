@@ -6,7 +6,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
     include: ['src/**/*.test.ts'],
-    // Milestone 0 has no logic to test yet. Remove this with the first test.
-    passWithNoTests: true,
   },
 });

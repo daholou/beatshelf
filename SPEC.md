@@ -40,6 +40,10 @@ BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The 
 - Pausing cancels the sleep timer, so the Fade node only ever has one job at a time.
 - All generators run while the app is playing, even at volume 0.
 
+The master gain includes a fixed boost of 4 *(tune)*. Layers leave headroom for sudden peaks such as crackles, and the boost brings the mix back to a normal level.
+
+The depth filter uses Q −3, which adds no resonance.
+
 Limiter settings *(tune)*: `threshold -12`, `knee 12`, `ratio 12`, `attack 0.003`, `release 0.25`.
 
 ## 3. Audio engine
@@ -49,6 +53,7 @@ Limiter settings *(tune)*: `threshold -12`, `knee 12`, `ratio 12`, `attack 0.003
 ```ts
 export interface LayerGenerator {
   readonly output: AudioNode;
+  readonly stages: Readonly<Record<string, AudioNode>>; // points the listening page can play
   start(when: number): void;
   stop(when: number): void;
   dispose(): void;
@@ -62,6 +67,7 @@ export type LayerFactory = (
 
 export interface ChannelStrip {
   readonly input: AudioNode;
+  readonly output: AudioNode;
   setVolume(volume: number): void; // 0..1
   setMuted(muted: boolean): void;
   setPan(pan: number): void;       // -1..1
@@ -72,7 +78,7 @@ export interface ChannelStrip {
 export interface EngineStatus {
   playing: boolean;
   masterMuted: boolean;
-  sleepRemainingSec: number | null; // null = no timer; updated once per second
+  sleepRemainingSec: number | null; // milestone 5. null = no timer; updated once per second
 }
 
 export interface AudioEngine {
@@ -80,9 +86,9 @@ export interface AudioEngine {
   pause(): void;
   applyMix(mix: MixState): void;   // safe before the first play()
   setMasterMuted(muted: boolean): void;
-  startSleepTimer(minutes: number): void;
-  cancelSleepTimer(): void;
-  getAnalyserData(): { bins: Uint8Array; binHz: number }; // same array reused each call
+  startSleepTimer(minutes: number): void; // milestone 5
+  cancelSleepTimer(): void;               // milestone 5
+  getAnalyserData(): { bins: Uint8Array; binHz: number }; // milestone 4. Same array reused each call
   getStatus(): EngineStatus;       // stable reference until something changes
   subscribe(listener: () => void): () => void;
   dispose(): void;
@@ -139,7 +145,7 @@ All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25. T
 - **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.84. `drift` moves the first filter by ±280 Hz and the gain by ±0.16.
 - **Droplets:** `drops` (doubled) → gain 0.4.
 
-Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio.
+Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
 
 **Campfire** mixes two parts:
 
@@ -151,7 +157,7 @@ Web Audio reads Q in decibels for lowpass and highpass filters, so negative valu
 
 **Warm Drone.** Keep the triangle quiet. At equal levels the two 110 Hz tones almost cancel each other every few seconds, which makes a tiring pulse.
 
-Each generator ends in a fixed **trim** gain, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
+Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
 
 **Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
 
@@ -184,7 +190,7 @@ All of these are pure functions in `src/audio/params.ts`. They clamp their input
 | `panFromX(x)` / `xFromPan(pan)` | `x * 2 - 1` / `(pan + 1) / 2` |
 
 - **Layer gain** = `gainFromVolume(volume) * gainFromDepth(depth) * (muted ? 0 : 1)`
-- **Master gain** = `gainFromVolume(masterVolume) * (masterMuted ? 0 : 1)`
+- **Master gain** = `gainFromVolume(masterVolume) * (masterMuted ? 0 : 1) * boost` (section 2)
 - `gainFromDepth` makes "far" quieter as well as duller. Without it the depth control would do almost nothing on `brown` and `drone`, which contain little sound above 350 Hz.
 
 ### Smoothing
@@ -271,11 +277,15 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 
 This is the main technical risk. iPhones may stop Web Audio when the screen locks, and the behaviour has changed between iOS versions. Some browsers may also show no lock-screen controls for a page that uses only Web Audio.
 
-Test on a real iPhone and a real Android phone at the end of milestone 1:
+**Open risk:** no iPhone is available for testing, so iPhone playback is untested. Don't claim iPhone support until someone has run the test below on one. As a precaution, the engine already applies the first fallback.
 
-1. Does sound continue with the screen locked, in the browser and as an installed app?
-2. Does it still play when the iPhone is in silent mode?
-3. Do lock-screen controls appear and work once Media Session handlers are set?
+Test on a real Android phone at the end of milestone 1, over Wi-Fi with `npm run dev -- --host`:
+
+1. Does sound continue with the screen locked?
+2. Does it continue when you switch to another app?
+3. Do lock-screen controls appear, and do they work?
+
+Repeat the test as an installed app in milestone 5. On an iPhone, also check that it plays in silent mode.
 
 If something fails, try in this order:
 
@@ -301,16 +311,21 @@ beatshelf/
     ├── main.tsx
     ├── App.tsx
     ├── audio/
-    │   ├── engine.ts          # AudioContext, master chain, play/pause, sleep fade
+    │   ├── engine.ts          # AudioContext, play/pause, connects everything
+    │   ├── master.ts          # master volume, fade, limiter
     │   ├── channelStrip.ts    # depth filter, pan, gain
     │   ├── buffers.ts         # noise, droplets and movement (tested)
     │   ├── params.ts          # mapping formulas (tested)
+    │   ├── random.ts          # repeatable random numbers
+    │   ├── smoothing.ts       # click-free changes
+    │   ├── sources.ts         # loops, doubled loops, oscillators
     │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
-    │   └── layers/            # rain, brown, wind, crackle, drone, index (the list)
+    │   └── layers/            # rain, brown, wind, crackle, drone, index (the list and trims)
     ├── audition/              # listening page and its checks
     ├── state/
     │   ├── mix.ts             # MixState types, defaults, sanitizing (tested)
     │   ├── presets.ts
+    │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
     ├── visualizer/
@@ -329,8 +344,8 @@ beatshelf/
 Finish each one before starting the next.
 
 - **0. Scaffold.** Vite, React, TypeScript, Tailwind, Oxlint, Vitest. *Done when* every command in CLAUDE.md runs.
-- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, the scheduled campfire has been approved by ear, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the phone test in section 9 is recorded.
+- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, the scheduled campfire has been approved by ear, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the Android phone test in section 9 is recorded.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.
-- **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, PWA. *Done when* the installed app starts and plays with no network.
+- **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, PWA. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
