@@ -56,7 +56,7 @@ export interface LayerGenerator {
 
 export type LayerFactory = (
   ctx: BaseAudioContext,   // also accepts an OfflineAudioContext, for the checks
-  buffers: SharedBuffers,  // { white, pink, brown, drops, gust, drift }: AudioBuffer
+  buffers: SharedBuffers,  // see "Shared buffers" below
   random: () => number,    // Math.random in the app, seeded on the listening page
 ) => LayerGenerator;
 
@@ -99,11 +99,24 @@ React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus
 
 ### Shared buffers
 
-All are mono, looping, and generated once before the first sound.
+```ts
+export interface SharedBuffers {
+  pink: AudioBuffer;
+  brown: AudioBuffer;
+  drops: AudioBuffer;
+  gust: AudioBuffer;
+  drift: AudioBuffer;
+  flicker: AudioBuffer;
+  snaps: AudioBuffer[];
+}
+```
 
-- **Noise** (`white`, `pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
+All are mono and generated once before the first sound. All loop except `snaps`.
+
+- **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
 - **Droplets** (`drops`): 20 s, about 14 drops per second at random times, scaled to a peak of 0.9. Each drop is a sine between 450 and 1700 Hz that rises slightly and dies away with a 6–18 ms time constant. Most are faint and a few are loud. Drops that run past the end wrap to the start.
-- **Movement** (`gust`, `drift`): 120 s of slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`) or 4–14 s (`drift`). They start and end at 0, and a sample rate of 8000 Hz is enough.
+- **Movement** (`gust`, `drift`, `flicker`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`), 4–14 s (`drift`) or 0.3–1.6 s (`flicker`). `gust` and `drift` last 120 s, `flicker` 60 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
+- **Crackles** (`snaps`): 64 separate one-shot sounds. Each is white noise that fades in over about 0.3 ms and dies away with a 1–6 ms time constant, passed through a resonator (Q 1.5) at a random pitch between 700 and 3200 Hz (evenly spread on a logarithmic scale), then scaled to a peak of 1.
 
 **Doubled loop.** Where section 4 says "doubled", play the buffer through two looping sources at speeds 1 and 0.83, from different offsets, each at gain 0.7. The exact combination takes about 17 minutes to return. Each loop still repeats on its own, so this hides the repetition rather than removing it. If a loop is ever noticeable, use a longer buffer.
 
@@ -111,14 +124,14 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes for `rain`, `brown`, `wind` and `drone` were chosen by ear in a side-by-side comparison on 2026-12-25. Don't change them without a new comparison. `crackle` has not been auditioned yet.
+All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
 | `rain` | Soft Rain | A dull wash of noise with faint, distinct droplets on top. Details below. |
 | `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
 | `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
-| `crackle` | Campfire | Random white-noise bursts of 2–15 ms, about 6 per second *(tune)*, each at a random level → highpass at 1800 Hz. Mixed over a very quiet brown-noise bed. |
+| `crackle` | Campfire | Soft crackles in small flurries over a low, flickering rumble. Details below. |
 | `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
 
 **Soft Rain** mixes two parts:
@@ -128,11 +141,19 @@ The recipes for `rain`, `brown`, `wind` and `drone` were chosen by ear in a side
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio.
 
+**Campfire** mixes two parts:
+
+- **Crackles:** scheduled `snaps` → lowpass at 4000 Hz, Q −3 → gain 0.73.
+  - About 2 flurries per second, at random times (exponential gaps, average 0.5 s).
+  - Each flurry has `1 + floor(6 * r²)` crackles, 10–100 ms apart, where `r` is a new random number from 0 to 1.
+  - Flurry level: `0.15 + 0.85 * r³`. Each crackle multiplies that by a random 0.3–1.
+- **Rumble:** brown noise (doubled) → lowpass at 350 Hz, Q −3 → gain 0.7, moved by ±0.3 with `flicker` → gain 0.3.
+
 **Warm Drone.** Keep the triangle quiet. At equal levels the two 110 Hz tones almost cancel each other every few seconds, which makes a tiring pulse.
 
 Each generator ends in a fixed **trim** gain, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
 
-**Campfire scheduling.** Bursts are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed bursts.
+**Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
 
 **Adding a layer later** takes one generator file, one entry in the layer list, and its trim. It must not need changes to the engine, the strip, or the URL version (see section 6).
 
@@ -270,7 +291,9 @@ If none works, document the limit in the app and carry on. Record the results in
 beatshelf/
 ├── CLAUDE.md
 ├── SPEC.md
-├── docs/AUDIO-PRIMER.md
+├── docs/
+│   ├── AUDIO-PRIMER.md
+│   └── listening/             # comparison pages the recipes were chosen from
 ├── index.html
 ├── audition.html              # listening page (development only)
 ├── vite.config.ts
@@ -306,7 +329,7 @@ beatshelf/
 Finish each one before starting the next.
 
 - **0. Scaffold.** Vite, React, TypeScript, Tailwind, ESLint, Vitest. *Done when* every command in CLAUDE.md runs.
-- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, `crackle` has been auditioned, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the phone test in section 9 is recorded.
+- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, the scheduled campfire has been approved by ear, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the phone test in section 9 is recorded.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.

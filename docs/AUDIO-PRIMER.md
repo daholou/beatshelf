@@ -100,9 +100,9 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* the threshold in the filter's condition.
 - *Here:* the depth control moves a lowpass cutoff.
 
-**Q, resonance**
+**Q, resonance, resonator**
 - *Like:* how selective the filter is.
-- *Hear:* a low Q is broad and natural; a high Q starts to whistle.
+- *Hear:* a low Q is broad and natural; a high Q starts to whistle. A resonator is a filter that rings briefly at its own pitch, like a tapped piece of wood.
 - *Here:* low everywhere. A first version of the wind used a higher Q and was replaced by a broader, more natural one.
 
 ## Sound sources
@@ -110,7 +110,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **White, pink and brown noise**
 - *Like:* random number streams with different distributions across frequencies.
 - *Hear:* white is a bright hiss, pink is softer like steady rain, brown is a deep rumble like a distant waterfall.
-- *Here:* the raw material of every layer except the drone.
+- *Here:* pink and brown are the raw material of every layer except the drone. White is only used to make the campfire crackles.
 
 **Oscillator (sine, triangle)**
 - *Like:* a generator function producing a repeating wave.
@@ -137,12 +137,12 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
-- *Here:* each campfire crackle.
+- *Here:* each campfire crackle. They come in small groups, called *flurries*, as in a real fire.
 
-**Movement (`gust`, `drift`)**
+**Movement (`gust`, `drift`, `flicker`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
 - *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
-- *Here:* wind, rain and the drone's pitch.
+- *Here:* wind, rain, the drone's pitch and the campfire's rumble.
 - *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position
