@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": "error",
+    "typescript/no-explicit-any": "error",
+    "import/no-default-export": "error"
+  },
+  "overrides": [{ "files": ["vite.config.ts"], "rules": { "import/no-default-export": "off" } }],
+  "ignorePatterns": ["node_modules", "dist", "coverage"]
+}

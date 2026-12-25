@@ -328,7 +328,7 @@ beatshelf/
 
 Finish each one before starting the next.
 
-- **0. Scaffold.** Vite, React, TypeScript, Tailwind, ESLint, Vitest. *Done when* every command in CLAUDE.md runs.
+- **0. Scaffold.** Vite, React, TypeScript, Tailwind, Oxlint, Vitest. *Done when* every command in CLAUDE.md runs.
 - **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, the scheduled campfire has been approved by ear, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the phone test in section 9 is recorded.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.

@@ -25,7 +25,7 @@ When something sounds wrong, run the listening page checks first (SPEC.md sectio
 - Native Web Audio API: no audio libraries, no audio files
 - Native 2D canvas
 - `vite-plugin-pwa`
-- Vitest, ESLint
+- Vitest, Oxlint
 
 ## Commands
 
@@ -34,7 +34,7 @@ Available once milestone 0 is done:
 - `npm run dev`: start the dev server
 - `npm run build`: type-check and build for production
 - `npm run test`: run the unit tests once
-- `npm run lint`: run ESLint
+- `npm run lint`: run Oxlint
 
 Before calling a change done, run build, test and lint.
 
