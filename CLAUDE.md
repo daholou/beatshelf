@@ -1,0 +1,56 @@
+# BeatShelf: Project Guide for Claude Code
+
+BeatShelf is an installable, offline-first ambient soundscape mixer. All sound is synthesized in the browser with the Web Audio API, and a mix is shared through the URL hash. There is no backend.
+
+## Where things are written
+
+- **This file:** how to work in the repo.
+- **[SPEC.md](SPEC.md):** what to build. It owns every number, formula, type, name and milestone. Read the relevant section before writing code.
+- **[docs/AUDIO-PRIMER.md](docs/AUDIO-PRIMER.md):** audio terms in plain language.
+
+State each fact in one file only and link to it from the others. If code and SPEC.md disagree, stop and ask which is right, then fix both in the same change.
+
+## Working with the maintainer
+
+The maintainer is a software engineer without an audio background. When discussing sound, say what will be heard, not only which parameter changes. If you introduce a new audio term, add it to the primer.
+
+You cannot hear the output. Never report that something sounds right: say what to listen for and ask the maintainer to check.
+
+## Tech stack
+
+- React 19, Vite, TypeScript (strict)
+- Tailwind CSS
+- Native Web Audio API: no audio libraries, no audio files
+- Native 2D canvas
+- `vite-plugin-pwa`
+- Vitest, ESLint
+
+## Commands
+
+Available once milestone 0 is done:
+
+- `npm run dev`: start the dev server
+- `npm run build`: type-check and build for production
+- `npm run test`: run the unit tests once
+- `npm run lint`: run ESLint
+
+Before calling a change done, run build, test and lint.
+
+## Hard rules
+
+1. **Audio stays in `src/audio/`.** React never creates or touches an `AudioContext` or `AudioNode`. It only uses the `AudioEngine` interface.
+2. **Generators only make sound.** Volume, mute, pan and depth belong to the channel strip.
+3. **No per-frame data in React state.** The canvas calls `engine.getAnalyserData()` inside its own animation loop.
+4. **No clicks.** Once a node is running, never assign an `AudioParam`'s `.value`. Use the smoothing methods in SPEC.md section 5. Setting initial values before a node starts is fine.
+5. **User gesture first.** Create or resume the `AudioContext` only inside a click, pointer or key handler.
+6. **Time sound on the audio clock.** Schedule with `ctx.currentTime`. JavaScript timers may only queue upcoming sound or do non-audible work.
+7. **URL data is untrusted.** Sanitize it before it reaches the state or the engine.
+8. **Links keep working.** Never break an existing shared link without changing the version field.
+9. **Accessible controls.** Every control has a label, works by keyboard and shows a clear focus ring. Respect `prefers-reduced-motion`.
+
+## Conventions
+
+- Named exports only, except where a tool requires a default export (such as `vite.config.ts`).
+- Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, frequency bands.
+- Don't unit-test the audio graph with mocks. Check it by listening.
+- Work through the milestones in SPEC.md in order, without building ahead.

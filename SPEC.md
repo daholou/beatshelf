@@ -1,0 +1,279 @@
+# BeatShelf: Specification
+
+What we build. This file owns every number, formula, type and name. How to work in the repo is in [CLAUDE.md](CLAUDE.md). Audio terms are explained in plain language in [docs/AUDIO-PRIMER.md](docs/AUDIO-PRIMER.md).
+
+Values marked *(tune)* are starting points to adjust by ear. When one changes, update it here too.
+
+## 1. Product
+
+BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends five generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
+
+- No backend, no accounts, no recorded audio files.
+- Nothing plays until the user presses play, including when opening a shared link: browsers require a user gesture.
+
+## 2. Signal graph
+
+```text
+ per layer (x5)
+ ┌──────────────────────────────────────────────┐
+ │ Generator          makes the sound           │
+ │    ▼                                         │
+ │ Channel strip                                │
+ │    BiquadFilterNode (lowpass)   ← depth      │
+ │    StereoPannerNode             ← pan        │
+ │    GainNode                     ← volume,    │
+ │                                   mute, depth│
+ └────┬─────────────────────────────────────────┘
+      ▼
+ Master GainNode          ← master volume, master mute
+      ▼
+ Fade GainNode            ← play/pause fade, sleep fade
+      ▼
+ DynamicsCompressorNode   ← safety limiter
+      ├──► AnalyserNode   → visualizer (read only)
+      ▼
+ AudioContext.destination
+```
+
+- **Generators only make sound.** Volume, mute, pan and depth belong to the channel strip, which is the same code for every layer.
+- **Master and Fade are separate nodes** so a fade never fights with the volume slider.
+- Pausing cancels the sleep timer, so the Fade node only ever has one job at a time.
+- All generators run while the app is playing, even at volume 0.
+
+Limiter settings *(tune)*: `threshold -12`, `knee 12`, `ratio 12`, `attack 0.003`, `release 0.25`.
+
+## 3. Audio engine
+
+### Interfaces
+
+```ts
+export interface LayerGenerator {
+  readonly output: AudioNode;
+  start(when: number): void;
+  stop(when: number): void;
+  dispose(): void;
+}
+
+export type LayerFactory = (
+  ctx: BaseAudioContext,
+  noise: NoiseBuffers, // { white, pink, brown }: AudioBuffer
+) => LayerGenerator;
+
+export interface ChannelStrip {
+  readonly input: AudioNode;
+  setVolume(volume: number): void; // 0..1
+  setMuted(muted: boolean): void;
+  setPan(pan: number): void;       // -1..1
+  setDepth(depth: number): void;   // 0..1
+  dispose(): void;
+}
+
+export interface EngineStatus {
+  playing: boolean;
+  masterMuted: boolean;
+  sleepRemainingSec: number | null; // null = no timer; updated once per second
+}
+
+export interface AudioEngine {
+  play(): Promise<void>;           // must be called from a user gesture
+  pause(): void;
+  applyMix(mix: MixState): void;   // safe before the first play()
+  setMasterMuted(muted: boolean): void;
+  startSleepTimer(minutes: number): void;
+  cancelSleepTimer(): void;
+  getAnalyserData(): { bins: Uint8Array; binHz: number }; // same array reused each call
+  getStatus(): EngineStatus;       // stable reference until something changes
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
+```
+
+React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus)`.
+
+### Play and pause
+
+- `play()` creates the `AudioContext` on first use, resumes it, then fades in.
+- `pause()` fades out, then suspends the context 300 ms later. Playing again within that time cancels the suspend.
+- The engine listens to the context's `statechange`. If the system stops the audio (a phone call, for example), `playing` becomes `false`.
+
+### Noise buffers
+
+White, pink and brown noise are generated once, when the context is created.
+
+- Mono, 10 seconds each, looping, scaled to a peak of 0.9.
+- The last 0.5 s is crossfaded (equal-power) into the start, so the loop has no audible join.
+- Each layer starts at a random offset, so two layers sharing a buffer don't sound identical.
+
+## 4. Layers
+
+| ID | Name | How it is made |
+| --- | --- | --- |
+| `rain` | Soft Rain | Pink noise → bandpass at 1200 Hz, Q 0.5. An LFO at 0.08 Hz moves the filter by ±250 Hz *(tune)*. |
+| `brown` | Deep Rumble | Brown noise → lowpass at 220 Hz. |
+| `wind` | Night Wind | White noise → bandpass centred on 600 Hz, Q 2.5. Two LFOs move it: 0.05 Hz by ±200 Hz and 0.13 Hz by ±100 Hz, so it stays within 300–900 Hz. |
+| `crackle` | Campfire | Random white-noise bursts of 2–15 ms, about 6 per second *(tune)*, each at a random level → highpass at 1800 Hz. Mixed over a very quiet brown-noise bed. |
+| `drone` | Warm Drone | Oscillators at 110 Hz (sine), 110.4 Hz (triangle) and 55 Hz (sine) → lowpass at 400 Hz. |
+
+Each generator ends in a fixed **trim** gain, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
+
+**Campfire scheduling.** Bursts are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed bursts.
+
+**Adding a layer later** takes one generator file, one entry in the layer list, and its trim. It must not need changes to the engine, the strip, or the URL version (see section 6).
+
+## 5. Parameter mapping
+
+All of these are pure functions in `src/audio/params.ts`. They clamp their input first.
+
+| Function | Formula |
+| --- | --- |
+| `gainFromVolume(v)` | `v ** 2.2` |
+| `gainFromDepth(depth)` | `0.5 + 0.5 * depth` |
+| `cutoffFromDepth(depth)` | `350 * (18000 / 350) ** depth` (Hz) |
+| `panFromX(x)` / `xFromPan(pan)` | `x * 2 - 1` / `(pan + 1) / 2` |
+
+- **Layer gain** = `gainFromVolume(volume) * gainFromDepth(depth) * (muted ? 0 : 1)`
+- **Master gain** = `gainFromVolume(masterVolume) * (masterMuted ? 0 : 1)`
+- `gainFromDepth` makes "far" quieter as well as duller. Without it the depth control would do almost nothing on `brown` and `drone`, which contain little sound above 350 Hz.
+
+### Smoothing
+
+- **Control changes and play/pause:** `setTargetAtTime(target, ctx.currentTime, 0.04)`.
+- **Sleep fade:** `linearRampToValueAtTime()`, always preceded by `setValueAtTime()` to fix the starting point.
+- **Interrupting a fade:** read `param.value`, call `cancelScheduledValues(now)`, then `setValueAtTime(value, now)`, then apply the new change. Don't use `cancelAndHoldAtTime()`: not every browser supports it.
+
+## 6. State and sharing
+
+```ts
+export type LayerId = 'rain' | 'brown' | 'wind' | 'crackle' | 'drone';
+export type ThemeId = 'midnight' | 'ember' | 'moss';
+
+export interface LayerState {
+  id: LayerId;
+  volume: number; // 0..1
+  pan: number;    // -1 (left) .. 1 (right)
+  depth: number;  // 0 (far) .. 1 (near)
+  muted: boolean;
+}
+
+export interface MixState {
+  v: 1;
+  masterVolume: number; // 0..1
+  theme: ThemeId;
+  layers: LayerState[]; // in the app: always every layer, in a fixed order
+}
+```
+
+`MixState` is exactly what a link shares. **Not shared:** whether it is playing, master mute, and the sleep timer.
+
+React owns `MixState` and passes each change to `engine.applyMix()`.
+
+### Writing the URL
+
+1. Round numbers to 2 decimals, `JSON.stringify`, then base64url without padding.
+2. Write `#s=<encoded>` with `history.replaceState()`, 300 ms after the last change. Assigning `location.hash` would add a Back-button entry each time.
+3. The Share button writes any pending change first, then copies the URL.
+
+### Reading the URL
+
+Read on load and on `hashchange` (a link pasted into an open tab). Treat the content as untrusted:
+
+- Missing, longer than 4096 characters, unreadable, or an unknown `v`: use the default preset.
+- Numbers: clamp to range. Missing or not finite: use the layer defaults.
+- Unknown theme: use the default preset's theme.
+- Unknown layer ID: ignore it. Duplicate: keep the first.
+- Missing layer: add it at volume 0.
+
+The last two rules let the layer list grow without breaking links, so adding a layer does not change `v`. Change `v` only when an existing field changes meaning.
+
+### Defaults and presets
+
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. Volumes are all *(tune)*.
+
+| Preset | Theme | Layer volumes |
+| --- | --- | --- |
+| Library Rain **(default)** | `moss` | `rain 0.6`, `brown 0.25` |
+| Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25` |
+| Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
+
+## 7. Interface
+
+- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker.
+- **Mixer:** volume and mute for each layer.
+- **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
+- **Transport bar:** play/pause, master volume, master mute, sleep timer, share.
+- **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
+- **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
+- **Accessibility:** each pad handle also has two labelled range inputs (pan, depth), so the pad works by keyboard and screen reader.
+
+## 8. Visualizer
+
+- One full-screen `<canvas>` behind the panels, with `pointer-events: none` and `devicePixelRatio` capped at 2.
+- Analyser: `fftSize = 2048`, `smoothingTimeConstant = 0.8`. At 48 kHz each bin covers about 23 Hz, enough to see detail in the bass.
+- The analyser hears the whole mix, not single layers. So:
+  - **Glow** follows the measured energy between 20 and 250 Hz.
+  - **Rain streaks** scale with the `rain` volume, and **embers** with the `crackle` volume (0 when muted).
+- The animation loop stops when audio is paused or the page is hidden.
+- With `prefers-reduced-motion`, draw a still themed background and run no loop.
+
+## 9. Phones and lock screens
+
+This is the main technical risk. iPhones may stop Web Audio when the screen locks, and the behaviour has changed between iOS versions. Some browsers may also show no lock-screen controls for a page that uses only Web Audio.
+
+Test on a real iPhone and a real Android phone at the end of milestone 1:
+
+1. Does sound continue with the screen locked, in the browser and as an installed app?
+2. Does it still play when the iPhone is in silent mode?
+3. Do lock-screen controls appear and work once Media Session handlers are set?
+
+If something fails, try in this order:
+
+1. `navigator.audioSession.type = 'playback'`, where it exists.
+2. A looping, near-silent `<audio>` element whose sound is generated at runtime (still no audio file).
+3. Sending the mix to an `<audio>` element through `MediaStreamAudioDestinationNode`.
+
+If none works, document the limit in the app and carry on. Record the results in this section.
+
+## 10. Directory layout
+
+```text
+beatshelf/
+├── CLAUDE.md
+├── SPEC.md
+├── docs/AUDIO-PRIMER.md
+├── vite.config.ts
+└── src/
+    ├── main.tsx
+    ├── App.tsx
+    ├── audio/
+    │   ├── engine.ts          # AudioContext, master chain, play/pause, sleep fade
+    │   ├── channelStrip.ts    # depth filter, pan, gain
+    │   ├── noiseBuffers.ts    # white/pink/brown generation
+    │   ├── params.ts          # mapping formulas (tested)
+    │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
+    │   └── layers/            # rain, brown, wind, crackle, drone, index (the list)
+    ├── state/
+    │   ├── mix.ts             # MixState types, defaults, sanitizing (tested)
+    │   ├── presets.ts
+    │   ├── urlState.ts        # encode/decode (tested)
+    │   └── useMix.ts          # React state, connected to engine and URL
+    ├── visualizer/
+    │   ├── AmbientCanvas.tsx
+    │   └── bands.ts           # energy between two frequencies (tested)
+    └── components/
+        ├── MixerPanel.tsx
+        ├── SpatialPad.tsx
+        ├── TransportBar.tsx
+        ├── PresetPicker.tsx
+        └── ThemePicker.tsx
+```
+
+## 11. Milestones
+
+Finish each one before starting the next.
+
+- **0. Scaffold.** Vite, React, TypeScript, Tailwind, ESLint, Vitest. *Done when* every command in CLAUDE.md runs.
+- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. *Done when* mapping tests pass, play/pause has no clicks, trims are set, and the phone test in section 9 is recorded.
+- **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
+- **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
+- **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.
+- **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, PWA. *Done when* the installed app starts and plays with no network.
