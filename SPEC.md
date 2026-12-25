@@ -55,8 +55,9 @@ export interface LayerGenerator {
 }
 
 export type LayerFactory = (
-  ctx: BaseAudioContext,
-  noise: NoiseBuffers, // { white, pink, brown }: AudioBuffer
+  ctx: BaseAudioContext,   // also accepts an OfflineAudioContext, for the checks
+  buffers: SharedBuffers,  // { white, pink, brown, drops, gust, drift }: AudioBuffer
+  random: () => number,    // Math.random in the app, seeded on the listening page
 ) => LayerGenerator;
 
 export interface ChannelStrip {
@@ -96,29 +97,59 @@ React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus
 - `pause()` fades out, then suspends the context 300 ms later. Playing again within that time cancels the suspend.
 - The engine listens to the context's `statechange`. If the system stops the audio (a phone call, for example), `playing` becomes `false`.
 
-### Noise buffers
+### Shared buffers
 
-White, pink and brown noise are generated once, when the context is created.
+All are mono, looping, and generated once before the first sound.
 
-- Mono, 10 seconds each, looping, scaled to a peak of 0.9.
-- The last 0.5 s is crossfaded (equal-power) into the start, so the loop has no audible join.
-- Each layer starts at a random offset, so two layers sharing a buffer don't sound identical.
+- **Noise** (`white`, `pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
+- **Droplets** (`drops`): 20 s, about 14 drops per second at random times, scaled to a peak of 0.9. Each drop is a sine between 450 and 1700 Hz that rises slightly and dies away with a 6–18 ms time constant. Most are faint and a few are loud. Drops that run past the end wrap to the start.
+- **Movement** (`gust`, `drift`): 120 s of slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`) or 4–14 s (`drift`). They start and end at 0, and a sample rate of 8000 Hz is enough.
+
+**Doubled loop.** Where section 4 says "doubled", play the buffer through two looping sources at speeds 1 and 0.83, from different offsets, each at gain 0.7. The exact combination takes about 17 minutes to return. Each loop still repeats on its own, so this hides the repetition rather than removing it. If a loop is ever noticeable, use a longer buffer.
+
+Each layer starts its loops at random offsets, so two layers sharing a buffer don't sound identical.
 
 ## 4. Layers
 
+The recipes for `rain`, `brown`, `wind` and `drone` were chosen by ear in a side-by-side comparison on 2026-12-25. Don't change them without a new comparison. `crackle` has not been auditioned yet.
+
 | ID | Name | How it is made |
 | --- | --- | --- |
-| `rain` | Soft Rain | Pink noise → bandpass at 1200 Hz, Q 0.5. An LFO at 0.08 Hz moves the filter by ±250 Hz *(tune)*. |
-| `brown` | Deep Rumble | Brown noise → lowpass at 220 Hz. |
-| `wind` | Night Wind | White noise → bandpass centred on 600 Hz, Q 2.5. Two LFOs move it: 0.05 Hz by ±200 Hz and 0.13 Hz by ±100 Hz, so it stays within 300–900 Hz. |
+| `rain` | Soft Rain | A dull wash of noise with faint, distinct droplets on top. Details below. |
+| `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
+| `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
 | `crackle` | Campfire | Random white-noise bursts of 2–15 ms, about 6 per second *(tune)*, each at a random level → highpass at 1800 Hz. Mixed over a very quiet brown-noise bed. |
-| `drone` | Warm Drone | Oscillators at 110 Hz (sine), 110.4 Hz (triangle) and 55 Hz (sine) → lowpass at 400 Hz. |
+| `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
+
+**Soft Rain** mixes two parts:
+
+- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.84. `drift` moves the first filter by ±280 Hz and the gain by ±0.16.
+- **Droplets:** `drops` (doubled) → gain 0.4.
+
+Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio.
+
+**Warm Drone.** Keep the triangle quiet. At equal levels the two 110 Hz tones almost cancel each other every few seconds, which makes a tiring pulse.
 
 Each generator ends in a fixed **trim** gain, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
 
 **Campfire scheduling.** Bursts are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed bursts.
 
 **Adding a layer later** takes one generator file, one entry in the layer list, and its trim. It must not need changes to the engine, the strip, or the URL version (see section 6).
+
+### Listening page
+
+A development-only page, `audition.html`, for telling a bug from a matter of taste. `npm run dev` serves it, and the production build leaves it out.
+
+- **Isolate:** play one layer alone, at each stage: raw source, after the filters, finished layer, through the channel strip.
+- **Compare:** switch between two versions of a recipe while they play, matched in loudness. The louder version always seems better, so an unmatched comparison misleads.
+- **Repeat:** use a fixed random seed, so a problem can be reproduced exactly.
+- **Check:** render each layer with `OfflineAudioContext` and report pass or fail:
+  - every value is a finite number
+  - the peak stays below 1
+  - no jump at a loop join larger than those within the noise itself
+  - most of the energy lies in the layer's expected frequency range
+
+**Reading the result:** a failed check is a bug, so fix the code. If every check passes but it sounds wrong, it is taste, so adjust the recipe.
 
 ## 5. Parameter mapping
 
@@ -240,6 +271,8 @@ beatshelf/
 ├── CLAUDE.md
 ├── SPEC.md
 ├── docs/AUDIO-PRIMER.md
+├── index.html
+├── audition.html              # listening page (development only)
 ├── vite.config.ts
 └── src/
     ├── main.tsx
@@ -247,10 +280,11 @@ beatshelf/
     ├── audio/
     │   ├── engine.ts          # AudioContext, master chain, play/pause, sleep fade
     │   ├── channelStrip.ts    # depth filter, pan, gain
-    │   ├── noiseBuffers.ts    # white/pink/brown generation
+    │   ├── buffers.ts         # noise, droplets and movement (tested)
     │   ├── params.ts          # mapping formulas (tested)
     │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
     │   └── layers/            # rain, brown, wind, crackle, drone, index (the list)
+    ├── audition/              # listening page and its checks
     ├── state/
     │   ├── mix.ts             # MixState types, defaults, sanitizing (tested)
     │   ├── presets.ts
@@ -272,7 +306,7 @@ beatshelf/
 Finish each one before starting the next.
 
 - **0. Scaffold.** Vite, React, TypeScript, Tailwind, ESLint, Vitest. *Done when* every command in CLAUDE.md runs.
-- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. *Done when* mapping tests pass, play/pause has no clicks, trims are set, and the phone test in section 9 is recorded.
+- **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, `crackle` has been auditioned, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the phone test in section 9 is recorded.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.

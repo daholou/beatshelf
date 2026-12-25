@@ -16,6 +16,8 @@ The maintainer is a software engineer without an audio background. When discussi
 
 You cannot hear the output. Never report that something sounds right: say what to listen for and ask the maintainer to check.
 
+When something sounds wrong, run the listening page checks first (SPEC.md section 4). A failed check is a bug: fix the code. If they all pass, it is taste: offer versions to compare, and let the maintainer choose. Never change a recipe chosen by ear without asking.
+
 ## Tech stack
 
 - React 19, Vite, TypeScript (strict)
@@ -51,6 +53,6 @@ Before calling a change done, run build, test and lint.
 ## Conventions
 
 - Named exports only, except where a tool requires a default export (such as `vite.config.ts`).
-- Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, frequency bands.
-- Don't unit-test the audio graph with mocks. Check it by listening.
+- Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, buffer generation, frequency bands.
+- Don't unit-test the audio graph with mocks. Use the listening page: its checks for the math, the maintainer's ears for the sound.
 - Work through the milestones in SPEC.md in order, without building ahead.

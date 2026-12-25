@@ -12,7 +12,7 @@ Think of a Unix pipeline: a **source** produces a stream, **filters** transform 
 make noise | shape its tone | place it left/right | set its volume | mix | speakers
 ```
 
-Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only the deep part and you get a rumble. Keep the middle and you get rain. Slowly move which part you keep and you get wind.
+Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only the deep part and you get a rumble. Keep the middle and you get rain. Slowly change which part you keep, and how loud it is, and you get wind.
 
 ## Web Audio building blocks
 
@@ -40,7 +40,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Audio buffer**
 - *Like:* an array of samples held in memory.
-- *Here:* our three pre-generated noises.
+- *Here:* our pre-generated noises, rain droplets and movement curves.
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
@@ -103,7 +103,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Q, resonance**
 - *Like:* how selective the filter is.
 - *Hear:* a low Q is broad and natural; a high Q starts to whistle.
-- *Here:* low for rain, higher for wind, which should whistle a little.
+- *Here:* low everywhere. A first version of the wind used a higher Q and was replaced by a broader, more natural one.
 
 ## Sound sources
 
@@ -122,17 +122,28 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Two nearly equal tones (for example 110 and 110.4 Hz)**
 - *Like:* two timers with slightly different periods, drifting in and out of step.
-- *Hear:* one note that slowly swells, about once every 2.5 seconds. This is what makes the drone feel warm and alive.
+- *Hear:* one note that slowly swells, about once every 2.5 seconds. If both tones are equally loud, the swell is strong and becomes tiring.
+- *Here:* the drone keeps its second tone quiet and lets its pitch wander, so there is a little life but no regular pulse.
+
+**Detune, cent**
+- *Like:* a tiny offset to a frequency. 100 cents is the gap between two neighbouring piano keys.
+- *Here:* the drone's second tone is a few cents off.
+
+**Droplets**
+- *Like:* many tiny events scattered at random over a timeline.
+- *Hear:* faint "plips" over the rain. Without them, the rain sounded like hiss.
+- *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
 - *Here:* each campfire crackle.
 
-**LFO (low-frequency oscillator)**
-- *Like:* a slow sine wave used to animate a setting, not to be heard.
-- *Hear:* gentle movement, such as gusts of wind. For example, at 0.05 Hz one cycle takes 20 seconds.
-- *Here:* rain and wind. Wind uses two that rarely line up, so the pattern isn't obvious.
+**Movement (`gust`, `drift`)**
+- *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
+- *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
+- *Here:* wind, rain and the drone's pitch.
+- *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position
 
@@ -179,6 +190,11 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Hear:* without it, a tick or bump at every repeat.
 - *Here:* the noise buffers. "Equal-power" means the blend keeps a steady loudness throughout.
 
+**Doubled loop**
+- *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
+- *Hear:* the repetition of a short loop is harder to notice.
+- *Here:* the noise and the droplets.
+
 ## Visualizer
 
 **Analyser, FFT**
@@ -202,6 +218,14 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* telling the phone what kind of audio you are, so it applies the right policy.
 - *Here:* one of the things to try if an iPhone stops the sound on lock.
 
+## Bug or taste?
+
+**Loudness matching**
+- *Like:* controlling a variable in an experiment.
+- *Hear:* the louder of two versions nearly always seems better, so we level them before comparing.
+
+The listening page runs automatic checks on each layer. If a check fails, it is a bug. If they all pass and you still don't like the sound, it is taste, and your opinion is the one that counts.
+
 ## Listening checklist
 
 Use headphones, at a moderate volume.
@@ -212,3 +236,4 @@ Use headphones, at a moderate volume.
 4. Set every layer to the same volume: none dominates. If one does, its trim needs adjusting.
 5. Turn everything up: louder, but not crunchy.
 6. Move a handle from top to bottom: the sound gets duller and quieter, as if moving away.
+7. Leave a preset on for 30 minutes while you work: nothing starts to pulse, repeat or annoy you.
