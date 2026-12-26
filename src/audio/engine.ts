@@ -2,6 +2,7 @@ import type { LayerState, MixState } from '../state/mix.ts';
 import { createSharedBuffers } from './buffers.ts';
 import { createChannelStrip } from './channelStrip.ts';
 import { createLayer, LAYERS } from './layers/index.ts';
+import { createMediaElement, type MediaElement } from './mediaElement.ts';
 import { createMasterChain, type MasterChain } from './master.ts';
 import type { AudioEngine, ChannelStrip, EngineStatus, LayerGenerator, SharedBuffers } from './types.ts';
 
@@ -27,6 +28,7 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
   let buffers: SharedBuffers | undefined;
   /** What the user last asked for. `status.playing` is what is really happening. */
   let wanted = false;
+  let media: MediaElement | undefined;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
 
@@ -42,6 +44,7 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
     if (ctx.state !== 'running' && status.playing) {
       // The system stopped the sound, for example for a phone call.
       wanted = false;
+      media?.pause();
       master.fadeTo(0);
       setStatus({ playing: false });
     } else if (ctx.state === 'running' && !wanted && suspendTimer === undefined) {
@@ -93,25 +96,36 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
 
   function pause() {
     wanted = false;
+    media?.pause();
     if (!graph || !status.playing) return;
     fadeOutAndSuspend(graph);
     setStatus({ playing: false });
   }
 
+  async function play() {
+    wanted = true;
+    clearTimeout(suspendTimer);
+    suspendTimer = undefined;
+    media ??= createMediaElement(handleMediaChange);
+    media.play(); // before any await, so it still counts as part of the user's gesture
+    graph ??= buildGraph();
+    await graph.ctx.resume();
+    if (!wanted) {
+      fadeOutAndSuspend(graph); // paused again while the sound was starting
+      return;
+    }
+    graph.master.fadeTo(1);
+    if (!status.playing) setStatus({ playing: true });
+  }
+
+  /** Follows the system, for example when another app takes over the sound. */
+  function handleMediaChange(playing: boolean) {
+    if (playing) play().catch(console.error);
+    else pause();
+  }
+
   return {
-    async play() {
-      wanted = true;
-      clearTimeout(suspendTimer);
-      suspendTimer = undefined;
-      graph ??= buildGraph();
-      await graph.ctx.resume();
-      if (!wanted) {
-        fadeOutAndSuspend(graph); // paused again while the sound was starting
-        return;
-      }
-      graph.master.fadeTo(1);
-      if (!status.playing) setStatus({ playing: true });
-    },
+    play,
     pause,
     applyMix(next) {
       const previous = mix;
@@ -139,6 +153,8 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       clearTimeout(prepareTimer);
       clearTimeout(suspendTimer);
       listeners.clear();
+      media?.dispose();
+      media = undefined;
       if (!graph) return;
       graph.ctx.onstatechange = null;
       for (const layer of graph.layers) layer.dispose();

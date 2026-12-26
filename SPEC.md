@@ -101,6 +101,7 @@ React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus
 
 - `play()` creates the `AudioContext` on first use, resumes it, then fades in.
 - `pause()` fades out, then suspends the context 300 ms later. Playing again within that time cancels the suspend.
+- An inaudible looping `<audio>` element plays and pauses along with the engine, because Chrome shows no media controls for Web Audio alone. It is generated at runtime and lasts 10 s: under 5 s, Chrome treats a sound as a brief notification. If the system pauses or resumes that element, the engine follows.
 - The engine listens to the context's `statechange`. If the system stops the audio (a phone call, for example), `playing` becomes `false`.
 
 ### Shared buffers
@@ -289,11 +290,18 @@ Test on a real Android phone at the end of milestone 1, over Wi-Fi with `npm run
 
 Repeat the test as an installed app in milestone 5. On an iPhone, also check that it plays in silent mode.
 
+**Android results, 2026-12-26 (browser tab, over Wi-Fi):**
+
+- Sound continues with the screen locked: yes.
+- Sound continues in another app: yes.
+- Lock-screen controls: they appear, on the lock screen and in the notification shade, with fallback 2 below in place. Pressing one asks for the phone's unlock code first; a podcast site in the same browser does the same, so this comes from the phone.
+- Android 10 shows these controls as a notification, so they stay hidden when the browser's notifications are off. They were off during the test with Web Audio alone, so that test doesn't tell us whether the `<audio>` element is needed. We keep it because Chrome's documentation says it is.
+
 If something fails, try in this order:
 
 1. `navigator.audioSession.type = 'playback'`, where it exists.
 2. A looping, near-silent `<audio>` element whose sound is generated at runtime (still no audio file).
-3. Sending the mix to an `<audio>` element through `MediaStreamAudioDestinationNode`.
+3. Sending the mix to an `<audio>` element through `MediaStreamAudioDestinationNode`. This is only for sound that stops: developers report that Chrome never shows media controls for such live streams.
 
 If none works, document the limit in the app and carry on. Record the results in this section.
 
@@ -314,6 +322,8 @@ beatshelf/
     ├── App.tsx
     ├── audio/
     │   ├── engine.ts          # AudioContext, play/pause, connects everything
+    │   ├── mediaElement.ts    # inaudible <audio> element, for lock-screen controls
+    │   ├── wav.ts             # the sound file it plays, generated at runtime (tested)
     │   ├── master.ts          # master volume, fade, limiter
     │   ├── channelStrip.ts    # depth filter, pan, gain
     │   ├── buffers.ts         # noise, rain taps and movement (tested)

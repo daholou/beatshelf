@@ -213,6 +213,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Media Session**
 - *Like:* an API that registers your app with the system's media controls.
 - *See:* play/pause on the lock screen.
+- *Here:* phones offer it only for a page that plays an `<audio>` element, so the app also plays an inaudible one.
 
 **Audio session**
 - *Like:* telling the phone what kind of audio you are, so it applies the right policy.
