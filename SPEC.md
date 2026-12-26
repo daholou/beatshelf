@@ -109,7 +109,7 @@ React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus
 export interface SharedBuffers {
   pink: AudioBuffer;
   brown: AudioBuffer;
-  drops: AudioBuffer;
+  taps: AudioBuffer;
   gust: AudioBuffer;
   drift: AudioBuffer;
   flicker: AudioBuffer;
@@ -120,7 +120,7 @@ export interface SharedBuffers {
 All are mono and generated once before the first sound. All loop except `snaps`.
 
 - **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
-- **Droplets** (`drops`): 20 s, about 14 drops per second at random times, scaled to a peak of 0.9. Each drop is a sine between 450 and 1700 Hz that rises slightly and dies away with a 6–18 ms time constant. Most are faint and a few are loud. Drops that run past the end wrap to the start.
+- **Taps** (`taps`): 20 s, about 14 taps per second at random times. Each tap is white noise that fades in over about 0.8 ms and dies away with a 2–7 ms time constant, passed through two gentle lowpass filters at a random frequency between 900 and 2200 Hz, with what lies below about 250 Hz removed, then scaled to a peak of 1. Its level is `0.1 + 0.9 * r³`, so most are faint and a few are loud. The loop as a whole is not scaled to a peak, because one chance overlap would make all the other taps fainter. Taps that run past the end wrap to the start.
 - **Movement** (`gust`, `drift`, `flicker`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`), 4–14 s (`drift`) or 0.3–1.6 s (`flicker`). `gust` and `drift` last 120 s, `flicker` 60 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
 - **Crackles** (`snaps`): 64 separate one-shot sounds. Each is white noise that fades in over about 0.3 ms and dies away with a 1–6 ms time constant, passed through a resonator (Q 1.5) at a random pitch between 700 and 3200 Hz (evenly spread on a logarithmic scale), then scaled to a peak of 1.
 
@@ -130,11 +130,11 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
+All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
-| `rain` | Soft Rain | A dull wash of noise with faint, distinct droplets on top. Details below. |
+| `rain` | Soft Rain | A dull wash of noise with faint, dull taps on top. Details below. |
 | `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
 | `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
 | `crackle` | Campfire | Soft crackles in small flurries over a low, flickering rumble. Details below. |
@@ -143,7 +143,7 @@ All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25. T
 **Soft Rain** mixes two parts:
 
 - **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.84. `drift` moves the first filter by ±280 Hz and the gain by ±0.16.
-- **Droplets:** `drops` (doubled) → gain 0.4.
+- **Taps:** `taps` (doubled) → gain 0.5. They replaced pitched droplets on 2026-12-26: a short tone that rises sounded like a leaky pipe.
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
 
@@ -316,7 +316,7 @@ beatshelf/
     │   ├── engine.ts          # AudioContext, play/pause, connects everything
     │   ├── master.ts          # master volume, fade, limiter
     │   ├── channelStrip.ts    # depth filter, pan, gain
-    │   ├── buffers.ts         # noise, droplets and movement (tested)
+    │   ├── buffers.ts         # noise, rain taps and movement (tested)
     │   ├── params.ts          # mapping formulas (tested)
     │   ├── random.ts          # repeatable random numbers
     │   ├── smoothing.ts       # click-free changes

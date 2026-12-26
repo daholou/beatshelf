@@ -38,7 +38,9 @@ export function createViews(
   for (const [name, create] of Object.entries(VARIANTS[layer.id] ?? {})) {
     const variant = create(ctx, buffers, createRandom(seed));
     generators.push(variant);
-    nodes[name] = variant.output;
+    const variantStrip = createChannelStrip(ctx, STRIP_DEFAULTS); // compare like with like
+    variant.output.connect(variantStrip.input);
+    nodes[name] = variantStrip.output;
   }
   return { generators, nodes };
 }

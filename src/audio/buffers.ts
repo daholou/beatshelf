@@ -66,24 +66,39 @@ export function noiseLoop(color: 'pink' | 'brown', seconds: number, random: Rand
   return scaleToPeak(out, PEAK);
 }
 
-/** Faint, short "plips" at random times. Drops that run past the end wrap to the start. */
-export function dropletLoop(seconds: number, perSecond: number, random: Random): Samples {
-  const length = Math.round(seconds * SAMPLE_RATE);
-  const out = new Float32Array(length);
-  for (let drop = 0; drop < seconds * perSecond; drop++) {
-    const start = Math.floor(random() * length);
-    const pitch = 450 * (1700 / 450) ** random();
-    const decay = 0.006 + random() * 0.012;
-    const level = 0.1 + 0.9 * random() ** 3;
-    const samples = Math.floor(decay * 7 * SAMPLE_RATE);
-    for (let i = 0; i < samples; i++) {
-      const t = i / SAMPLE_RATE;
-      const envelope = (1 - Math.exp(-t / 0.0008)) * Math.exp(-t / decay);
-      out[(start + i) % length] +=
-        level * envelope * Math.sin(2 * Math.PI * pitch * t * (1 + 1.5 * t));
-    }
+/** One rain tap: a tiny, dull burst of noise. It has no pitch, so it doesn't sound like a dripping pipe. */
+export function tap(random: Random): Samples {
+  const smoothing = (frequency: number) => 1 - Math.exp((-2 * Math.PI * frequency) / SAMPLE_RATE);
+  const dull = smoothing(900 * (2200 / 900) ** random());
+  const deep = smoothing(250);
+  const decay = 0.002 + random() * 0.005;
+  const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
+  let once = 0;
+  let twice = 0;
+  let thump = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / SAMPLE_RATE;
+    const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0008)) * Math.exp(-t / decay);
+    once += dull * (burst - once);
+    twice += dull * (once - twice);
+    thump += deep * (twice - thump);
+    out[i] = (twice - thump) * Math.min(1, (out.length - i) / 200); // always end at silence
   }
-  return scaleToPeak(out, PEAK);
+  return scaleToPeak(out, 1);
+}
+
+/**
+ * Taps at random times: most are faint, a few are loud. Taps that run past the end wrap to the start.
+ * Not scaled to a peak: one chance overlap would then make all the other taps fainter.
+ */
+export function tapLoop(seconds: number, perSecond: number, random: Random): Samples {
+  const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = Math.floor(random() * out.length);
+    const level = 0.1 + 0.9 * random() ** 3;
+    tap(random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
+  }
+  return out;
 }
 
 /** Smooth, irregular change between -1 and 1, with a new target every `min`..`max` seconds. */
@@ -142,7 +157,7 @@ export function createSharedBuffers(random: Random): SharedBuffers {
   return {
     pink: toBuffer(noiseLoop('pink', 10, random), SAMPLE_RATE),
     brown: toBuffer(noiseLoop('brown', 10, random), SAMPLE_RATE),
-    drops: toBuffer(dropletLoop(20, 14, random), SAMPLE_RATE),
+    taps: toBuffer(tapLoop(20, 14, random), SAMPLE_RATE),
     gust: toBuffer(movementLoop(120, 2, 7, random), MOVEMENT_RATE),
     drift: toBuffer(movementLoop(120, 4, 14, random), MOVEMENT_RATE),
     flicker: toBuffer(movementLoop(60, 0.3, 1.6, random), MOVEMENT_RATE),

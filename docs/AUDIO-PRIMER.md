@@ -40,7 +40,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Audio buffer**
 - *Like:* an array of samples held in memory.
-- *Here:* our pre-generated noises, rain droplets and movement curves.
+- *Here:* our pre-generated noises, rain taps and movement curves.
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
@@ -129,9 +129,9 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* a tiny offset to a frequency. 100 cents is the gap between two neighbouring piano keys.
 - *Here:* the drone's second tone is a few cents off.
 
-**Droplets**
+**Taps**
 - *Like:* many tiny events scattered at random over a timeline.
-- *Hear:* faint "plips" over the rain. Without them, the rain sounded like hiss.
+- *Hear:* dull little ticks over the rain, like drops on a window. They have no pitch: drops with a rising pitch sounded like a leaky pipe.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
 **Burst**
@@ -193,7 +193,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Doubled loop**
 - *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
 - *Hear:* the repetition of a short loop is harder to notice.
-- *Here:* the noise and the droplets.
+- *Here:* the noise and the rain taps.
 
 ## Visualizer
 
