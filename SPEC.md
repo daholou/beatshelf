@@ -130,7 +130,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
+All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps and the quieter rain wash, chosen on 2026-12-26. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, e
 
 **Soft Rain** mixes two parts:
 
-- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.84. `drift` moves the first filter by ±280 Hz and the gain by ±0.16.
+- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.53. `drift` moves the first filter by ±280 Hz and the gain by ±0.1.
 - **Taps:** `taps` (doubled) → gain 0.5. They replaced pitched droplets on 2026-12-26: a short tone that rises sounded like a leaky pipe.
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
