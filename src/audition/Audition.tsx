@@ -8,7 +8,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   rain: 'Soft, steady rain with faint drops. It should not hiss.',
   brown: 'A deep, even rumble. No bump that comes back regularly.',
   wind: 'Air moving outside, with slow gusts. Not a whistle or a pipe.',
-  crackle: 'Soft crackles over a low fire. Compare it with the looped version you chose.',
+  crackle: 'Soft crackles over a low fire, with no pattern that comes back.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
 };
 

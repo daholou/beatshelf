@@ -15,12 +15,13 @@ export interface LayerDefinition {
   create: LayerFactory;
 }
 
+/** Trims balanced by ear on the listening page (2026-12-26). Campfire's peaks leave little room above 1.3. */
 export const LAYERS: readonly LayerDefinition[] = [
-  { id: 'rain', name: 'Soft Rain', trim: 0.85, create: createRain },
-  { id: 'brown', name: 'Deep Rumble', trim: 0.46, create: createBrown },
-  { id: 'wind', name: 'Night Wind', trim: 1.23, create: createWind },
+  { id: 'rain', name: 'Soft Rain', trim: 0.536, create: createRain },
+  { id: 'brown', name: 'Deep Rumble', trim: 0.365, create: createBrown },
+  { id: 'wind', name: 'Night Wind', trim: 0.692, create: createWind },
   { id: 'crackle', name: 'Campfire', trim: 1.3, create: createCrackle },
-  { id: 'drone', name: 'Warm Drone', trim: 0.24, create: createDrone },
+  { id: 'drone', name: 'Warm Drone', trim: 0.191, create: createDrone },
 ];
 
 /** Builds a layer and adds its trim as the last stage. */

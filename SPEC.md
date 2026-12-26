@@ -44,7 +44,7 @@ The master gain includes a fixed boost of 4 *(tune)*. Layers leave headroom for 
 
 The depth filter uses Q −3, which adds no resonance.
 
-Limiter settings *(tune)*: `threshold -12`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1. A slower attack let crackles through at 1.2, which distorts.
+Limiter settings *(tune)*: `threshold -15`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1. A slower attack let crackles through at 1.2, which distorts.
 
 ## 3. Audio engine
 
@@ -157,9 +157,9 @@ Web Audio reads Q in decibels for lowpass and highpass filters, so negative valu
 
 **Warm Drone.** Keep the triangle quiet. At equal levels the two 110 Hz tones almost cancel each other every few seconds, which makes a tiring pulse.
 
-Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. Trims are set by ear in milestone 1.
+Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
 
-**Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
+**Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. The live version was approved by ear on 2026-12-26. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
 
 **Adding a layer later** takes one generator file, one entry in the layer list, and its trim. It must not need changes to the engine, the strip, or the URL version (see section 6).
 

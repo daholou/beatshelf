@@ -22,7 +22,7 @@ export function createMasterChain(
   const master = new GainNode(ctx, { gain: level(initial.volume, initial.muted) });
   const fade = new GainNode(ctx, { gain: initial.fade });
   const limiter = new DynamicsCompressorNode(ctx, {
-    threshold: -12,
+    threshold: -15,
     knee: 6,
     ratio: 20,
     attack: 0.001,
