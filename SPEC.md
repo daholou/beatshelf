@@ -259,7 +259,9 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 ## 7. Interface
 
 - **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker.
-- **Mixer:** volume and mute for each layer.
+- **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
+- **Volume sliders:** steps of 1%, shown as a percentage. On touch screens only the thumb responds, so scrolling over a slider doesn't change the volume.
+- **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
 - **Transport bar:** play/pause, master volume, master mute, sleep timer, share.
 - **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
@@ -341,7 +343,7 @@ beatshelf/
     │   ├── checks.ts          # the automatic checks
     │   └── analysis.ts        # peak, loudness, energy by frequency (tested)
     ├── state/
-    │   ├── mix.ts             # MixState types, defaults, sanitizing (tested)
+    │   ├── mix.ts             # MixState types, layer names, defaults, changes, sanitizing (tested)
     │   ├── presets.ts
     │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
@@ -351,6 +353,8 @@ beatshelf/
     │   └── bands.ts           # energy between two frequencies (tested)
     └── components/
         ├── MixerPanel.tsx
+        ├── VolumeSlider.tsx   # shared by the mixer and the transport bar
+        ├── MuteButton.tsx     # shared by the mixer and the transport bar
         ├── SpatialPad.tsx
         ├── TransportBar.tsx
         ├── PresetPicker.tsx

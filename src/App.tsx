@@ -1,11 +1,16 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { AudioEngine } from './audio/types.ts';
+import { MixerPanel } from './components/MixerPanel.tsx';
+import { TransportBar } from './components/TransportBar.tsx';
+import type { MixState } from './state/mix.ts';
+import { useMix } from './state/useMix.ts';
 
-export function App({ engine }: { engine: AudioEngine }) {
-  const { playing } = useSyncExternalStore(engine.subscribe, engine.getStatus);
+export function App({ engine, initialMix }: { engine: AudioEngine; initialMix: MixState }) {
+  const { playing, masterMuted } = useSyncExternalStore(engine.subscribe, engine.getStatus);
+  const { mix, setMasterVolume, changeLayer } = useMix(engine, initialMix);
   const [failed, setFailed] = useState(false);
 
-  async function toggle() {
+  async function togglePlay() {
     if (playing) {
       engine.pause();
       return;
@@ -20,16 +25,27 @@ export function App({ engine }: { engine: AudioEngine }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center gap-6 bg-slate-950 text-slate-100">
-      <h1 className="text-3xl font-semibold">BeatShelf</h1>
-      <button
-        type="button"
-        onClick={() => void toggle()}
-        className="min-h-12 min-w-32 rounded-full bg-slate-100 px-8 font-medium text-slate-950 hover:bg-white focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-amber-300"
-      >
-        {playing ? 'Pause' : 'Play'}
-      </button>
-      {failed && <p role="alert">Your browser could not start the sound. Please try again.</p>}
-    </main>
+    <div className="bg-linear-to-b from-panel to-night text-ink">
+      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 px-4 pt-6 sm:pt-12">
+        <h1 className="text-3xl font-semibold">BeatShelf</h1>
+        {/* First in keyboard order, so Play is one Tab away, but shown at the bottom. */}
+        <div className="sticky bottom-0 order-last mt-auto grid gap-2 pb-4">
+          {failed && (
+            <p role="alert" className="panel rounded-2xl p-3">
+              Your browser could not start the sound. Please try again.
+            </p>
+          )}
+          <TransportBar
+            playing={playing}
+            volume={mix.masterVolume}
+            muted={masterMuted}
+            onTogglePlay={() => void togglePlay()}
+            onVolumeChange={setMasterVolume}
+            onToggleMute={() => engine.setMasterMuted(!masterMuted)}
+          />
+        </div>
+        <MixerPanel layers={mix.layers} onChange={changeLayer} />
+      </main>
+    </div>
   );
 }

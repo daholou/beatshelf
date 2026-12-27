@@ -1,0 +1,37 @@
+import { MuteButton } from './MuteButton.tsx';
+import { VolumeSlider } from './VolumeSlider.tsx';
+
+interface Props {
+  playing: boolean;
+  volume: number;
+  muted: boolean;
+  onTogglePlay: () => void;
+  onVolumeChange: (volume: number) => void;
+  onToggleMute: () => void;
+}
+
+export function TransportBar(props: Props) {
+  const { playing, volume, muted, onTogglePlay, onVolumeChange, onToggleMute } = props;
+  return (
+    <section
+      aria-label="Playback"
+      className="panel flex items-center gap-3 rounded-3xl p-3 sm:gap-4 sm:px-6"
+    >
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        className="focus-ring min-h-12 w-24 shrink-0 rounded-full bg-accent font-medium text-night hover:bg-ink"
+      >
+        {playing ? 'Pause' : 'Play'}
+      </button>
+      <div className={`min-w-0 flex-1 ${muted ? 'text-dim' : ''}`}>
+        <div className="flex justify-between text-sm">
+          <span>Master</span>
+          <span className="tabular-nums">{Math.round(volume * 100)}%</span>
+        </div>
+        <VolumeSlider label="Master volume" volume={volume} muted={muted} onChange={onVolumeChange} />
+      </div>
+      <MuteButton label="Mute everything" muted={muted} onToggle={onToggleMute} />
+    </section>
+  );
+}
