@@ -131,7 +131,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps and the quieter rain wash, chosen on 2026-12-26. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
+All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, and the balance between taps and wash, chosen on 2026-12-27. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
@@ -143,8 +143,8 @@ All five recipes were chosen by ear in side-by-side comparisons on 2026-12-25, e
 
 **Soft Rain** mixes two parts:
 
-- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.53. `drift` moves the first filter by ±280 Hz and the gain by ±0.1.
-- **Taps:** `taps` (doubled) → gain 0.166. Chosen by ear on 2026-12-26 after two rejected versions: pitched droplets sounded like a leaky pipe, and fewer, less even taps sounded like the campfire.
+- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.433. `drift` moves the first filter by ±280 Hz and the gain by ±0.082.
+- **Taps:** `taps` (doubled) → gain 0.271. The sound of the taps was chosen by ear on 2026-12-26 after two rejected versions: pitched droplets sounded like a leaky pipe, and fewer, less even taps sounded like the campfire. On 2026-12-27 they were raised by 6 dB relative to the wash, at the same overall loudness, because the wash felt too loud.
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
 

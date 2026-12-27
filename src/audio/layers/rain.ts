@@ -9,14 +9,14 @@ export const createRain: LayerFactory = (ctx, buffers, random) => {
   const soften = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1235, Q: -4 });
   const softenMore = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 4940, Q: -3 });
   const removeRumble = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 200, Q: 0 });
-  const wash = new GainNode(ctx, { gain: 0.53 });
+  const wash = new GainNode(ctx, { gain: 0.433 });
   noise.connect(soften).connect(softenMore).connect(removeRumble).connect(wash).connect(output);
 
   const drift = sources.loop(buffers.drift);
   modulate(ctx, drift, 280, soften.frequency);
-  modulate(ctx, drift, 0.1, wash.gain);
+  modulate(ctx, drift, 0.082, wash.gain);
 
-  const taps = new GainNode(ctx, { gain: 0.166 });
+  const taps = new GainNode(ctx, { gain: 0.271 });
   sources.doubled(buffers.taps).connect(taps).connect(output);
 
   return {
