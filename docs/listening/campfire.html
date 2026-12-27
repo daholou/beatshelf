@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatShelf campfire</title>
+<style>
+  :root { color-scheme: dark; --bg:#12171a; --card:#1b2226; --line:#36424a; --text:#e8edee; --dim:#a9b6bb; --on:#f0b660; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 8px; }
+  h2 { font-size: 1.25rem; margin: 0; }
+  p { margin: 8px 0; }
+  .dim { color: var(--dim); }
+  .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 16px 0; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 16px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin: 12px 0; }
+  button, select, textarea { font: inherit; color: inherit; background: #263036; border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; }
+  button { cursor: pointer; min-height: 44px; }
+  button:hover:not(:disabled) { border-color: var(--dim); }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: #1b1405; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+  label.slide { display:grid; grid-template-columns: 11rem 1fr 4rem; gap: 12px; align-items:center; margin: 8px 0; }
+  input[type=range] { width: 100%; accent-color: var(--on); }
+  output { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; }
+  textarea { width: 100%; min-height: 4.5rem; }
+  #report { min-height: 14rem; }
+  @media (max-width: 520px) { label.slide { grid-template-columns: 1fr 4rem; } label.slide span { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>BeatShelf campfire</h1>
+  <p>Use headphones at a low volume. Pick a version to play it, then switch between versions while it plays. All versions of a sound are matched to about the same loudness.</p>
+  <p class="dim">Only the campfire is left: your choices for the other sounds are in the spec.</p>
+  <div class="bar">
+    <button id="stop" disabled>Stop</button>
+    <label class="slide" style="flex:1; min-width:240px; margin:0"><span>Volume</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.4"><output id="volOut">40%</output></label>
+    <span id="status" class="dim" role="status">Preparing sounds…</span>
+  </div>
+  <div id="cards"></div>
+  <section>
+    <h2>Send me your verdict</h2>
+    <p class="dim">This fills in as you choose. Copy it and paste it in our chat.</p>
+    <textarea id="report" readonly aria-label="Your verdict"></textarea>
+    <div class="row"><button id="copy">Copy verdict</button></div>
+  </section>
+</main>
+<script>
+'use strict';
+const RATE = 48000, MATCH = 0.05;
+
+/* ---------- repeatable randomness and noise ---------- */
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rawNoise(kind, n, seed) {
+  const r = rng(seed), out = new Float32Array(n);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+  const warm = 20000; // let the filters settle before recording
+  for (let i = -warm; i < n; i++) {
+    const w = r() * 2 - 1; let v = w;
+    if (kind === 'pink') {
+      b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759; b2=.969*b2+w*.153852;
+      b3=.8665*b3+w*.3104856; b4=.55*b4+w*.5329522; b5=-.7616*b5-w*.016898;
+      v = b0+b1+b2+b3+b4+b5+b6+w*.5362; b6 = w*.115926;
+    } else if (kind === 'brown') { last = (last + .02*w) / 1.02; v = last; }
+    if (i >= 0) out[i] = v;
+  }
+  return out;
+}
+function toBuffer(data, rate = RATE) {
+  let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v));
+  const b = new AudioBuffer({ length: data.length, sampleRate: rate, numberOfChannels: 1 });
+  const ch = b.getChannelData(0); for (let i = 0; i < data.length; i++) ch[i] = data[i] / peak * .9;
+  return b;
+}
+function loopBuffer(kind, seconds, seed, blend = .5) {
+  const n = seconds*RATE, f = Math.round(blend*RATE), x = rawNoise(kind, n+f, seed), out = x.slice(0, n);
+  for (let i = 0; i < f; i++) { const a = i/f*Math.PI/2; out[i] = x[n+i]*Math.cos(a) + x[i]*Math.sin(a); }
+  return toBuffer(out);
+}
+/* smooth, irregular movement between -1 and 1; a new target every lo..hi seconds */
+function wanderBuffer(seconds, lo, hi, seed) {
+  const r = rng(seed), rate = 8000, pts = [{ t: 0, v: 0 }];
+  let t = 0;
+  while (true) { t += lo + r()*(hi-lo); if (t > seconds-lo) break; pts.push({ t, v: r()*2-1 }); }
+  pts.push({ t: seconds, v: 0 });
+  const b = new AudioBuffer({ length: seconds*rate, sampleRate: rate, numberOfChannels: 1 }), ch = b.getChannelData(0);
+  let k = 0;
+  for (let i = 0; i < ch.length; i++) {
+    const now = i/rate; while (pts[k+1].t <= now) k++;
+    const p = pts[k], q = pts[k+1], u = (now-p.t)/(q.t-p.t);
+    ch[i] = p.v + (q.v-p.v)*(.5-.5*Math.cos(Math.PI*u));
+  }
+  return b;
+}
+
+/* many tiny decaying "plips" at random times, wrapped so the loop has no join */
+function dropsBuffer(seconds, perSecond, fLo, fHi, dLo, dHi, seed) {
+  const r = rng(seed), n = seconds*RATE, out = new Float32Array(n);
+  for (let k = 0; k < seconds*perSecond; k++) {
+    const at = Math.floor(r()*n), f = fLo*(fHi/fLo)**r(), d = dLo + r()*(dHi-dLo), a = .1 + .9*r()**3, len = Math.floor(d*7*RATE);
+    for (let i = 0; i < len; i++) { const t = i/RATE; out[(at+i)%n] += a*(1-Math.exp(-t/.0008))*Math.exp(-t/d)*Math.sin(2*Math.PI*f*t*(1+1.5*t)); }
+  }
+  return toBuffer(out);
+}
+/* plain white-noise bursts, as in the current spec; the highpass comes later */
+function plainBursts(seconds, perSecond, seed) {
+  const r = rng(seed), n = seconds*RATE, out = new Float32Array(n);
+  for (let k = 0; k < seconds*perSecond; k++) {
+    const at = Math.floor(r()*n), len = Math.floor((.002 + r()*.013)*RATE), a = r();
+    for (let i = 0; i < len; i++) out[(at+i)%n] += a*(r()*2-1)*Math.exp(-4*i/len);
+  }
+  return toBuffer(out);
+}
+/* crackles with their own pitch, arriving in small flurries, plus optional low wood pops */
+function fireBursts(seconds, flurries, most, fLo, fHi, pops, seed) {
+  const r = rng(seed), n = seconds*RATE, out = new Float32Array(n);
+  const snap = (at, f, d, a, q) => {
+    const w = 2*Math.PI*f/RATE, p = Math.exp(-w/(2*q)), c1 = 2*p*Math.cos(w), c2 = -p*p, len = Math.floor(d*8*RATE), y = new Float32Array(len);
+    let y1 = 0, y2 = 0, peak = 1e-9;
+    for (let i = 0; i < len; i++) {
+      const t = i/RATE, x = (r()*2-1)*(1-Math.exp(-t/.0003))*Math.exp(-t/d), v = x + c1*y1 + c2*y2;
+      y2 = y1; y1 = v; y[i] = v*Math.min(1, (len-i)/200); peak = Math.max(peak, Math.abs(y[i]));
+    }
+    for (let i = 0; i < len; i++) out[(at+i)%n] += y[i]/peak*a;
+  };
+  for (let k = 0; k < seconds*flurries; k++) {
+    let at = r()*n; const count = 1 + Math.floor(r()**2*most), loud = .15 + .85*r()**3;
+    for (let j = 0; j < count; j++) { snap(Math.floor(at)%n, fLo*(fHi/fLo)**r(), .001+r()*.005, loud*(.3+.7*r()), 1.5); at += (.01 + .09*r())*RATE; }
+  }
+  for (let k = 0; k < seconds*pops; k++) snap(Math.floor(r()*n), 180+r()*320, .012+r()*.02, .5+.5*r(), 2.5);
+  return toBuffer(out);
+}
+let B;
+function makeBuffers() {
+  B = {
+    white: loopBuffer('white', 10, 1), pink: loopBuffer('pink', 10, 2), brown: loopBuffer('brown', 10, 3),
+    brown4: toBuffer(rawNoise('brown', 4*RATE, 4)), brownLong: loopBuffer('brown', 120, 5),
+    plain: plainBursts(40, 6, 10), warm: fireBursts(40, 2, 6, 700, 3200, 0, 11), embers: fireBursts(40, .8, 4, 500, 2000, 0, 12), logs: fireBursts(40, 2.2, 8, 700, 3500, .25, 13),
+    flicker: wanderBuffer(60, .3, 1.6, 14),
+    gust: wanderBuffer(120, 2, 7, 6), slow: wanderBuffer(120, 4, 14, 7),
+  };
+}
+
+/* ---------- small graph helpers ---------- */
+function kit(ctx) {
+  const sources = [];
+  const k = {
+    gain: v => new GainNode(ctx, { gain: v }),
+    filter: (type, frequency, Q = 1) => new BiquadFilterNode(ctx, { type, frequency, Q }),
+    loop(buffer, rate = 1, offset = 0) { const s = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: rate }); sources.push([s, offset]); return s; },
+    osc(type, frequency) { const s = new OscillatorNode(ctx, { type, frequency }); sources.push([s]); return s; },
+    double(buffer) { const m = k.gain(.7); k.loop(buffer).connect(m); k.loop(buffer, .83, 5).connect(m); return m; },
+    mod(source, amount, param) { const g = k.gain(amount); source.connect(g).connect(param); return g.gain; },
+    glide(param, v) { param.setTargetAtTime(v, ctx.currentTime, .04); },
+    done(out, set = () => {}) {
+      return { out, set,
+        start(t) { for (const [s, o] of sources) o === undefined ? s.start(t) : s.start(t, o); },
+        stop(t) { for (const [s] of sources) s.stop(t); } };
+    },
+  };
+  return k;
+}
+
+/* ---------- the sounds ---------- */
+/* crackles over the low, flickering body of the fire */
+const fire = (bursts, crack, body, cut) => function (ctx, p) {
+  const k = kit(ctx), out = k.gain(1), lp = k.filter('lowpass', p.bright, -3), c = k.gain(crack*p.crack);
+  k.loop(B[bursts]).connect(lp).connect(c).connect(out);
+  const bed = k.filter('lowpass', cut, -3), flick = k.gain(.7), level = k.gain(body*p.body);
+  k.double(B.brown).connect(bed).connect(flick).connect(level).connect(out); k.mod(k.loop(B.flicker), .3, flick.gain);
+  return k.done(out, q => { k.glide(lp.frequency, q.bright); k.glide(c.gain, crack*q.crack); k.glide(level.gain, body*q.body); });
+};
+const SOUNDS = [{ id: 'crackle', name: 'Campfire', time: 'Give each version about a minute.',
+  hint: 'Does it sound like wood burning, or like a scratched record? Do any of the crackles make you jump?',
+  controls: [
+    { key: 'crack', name: 'Crackle level', min: 0, max: 2, step: .05, value: 1 },
+    { key: 'body', name: 'Low fire rumble', min: 0, max: 2, step: .05, value: 1 },
+    { key: 'bright', name: 'Crackle brightness', min: 800, max: 8000, step: 100, value: 4000, unit: ' Hz' }],
+  versions: [
+    { name: 'Current', build(ctx) {
+      const k = kit(ctx), hp = k.filter('highpass', 1800, 0), out = k.gain(1), bed = k.gain(.05);
+      k.loop(B.plain).connect(hp).connect(out); k.loop(B.brown).connect(bed).connect(out); return k.done(out); } },
+    { name: 'Warm crackle', tuned: true, build: fire('warm', .8, .3, 350) },
+    { name: 'Quiet embers', tuned: true, build: fire('embers', .5, .4, 250) },
+    { name: 'Lively logs', tuned: true, build: fire('logs', .9, .3, 400) },
+  ] }];
+for (const s of SOUNDS) { s.p = Object.fromEntries(s.controls.map(c => [c.key, c.value])); s.level = []; s.pick = ''; s.note = ''; }
+
+/* ---------- loudness matching: measure offline, weighted roughly like hearing ---------- */
+async function render(sound, v, seconds, weighted) {
+  const ctx = new OfflineAudioContext(1, seconds*RATE, RATE), g = v.build(ctx, sound.p);
+  if (weighted) {
+    const hp = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 38, Q: 0 });
+    const hs = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 1500, gain: 4 });
+    g.out.connect(hp).connect(hs).connect(ctx.destination);
+  } else g.out.connect(ctx.destination);
+  g.start(0);
+  return (await ctx.startRendering()).getChannelData(0);
+}
+const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i]*x[i]; return Math.sqrt(s/(b-a)); };
+async function match(sound, i) { sound.level[i] = MATCH / rms(await render(sound, sound.versions[i], 40, true)); }
+
+/* ---------- playback ---------- */
+let ctx, master, now = null;
+const $ = id => document.getElementById(id);
+const volume = () => (+$('vol').value) ** 2.2 * 4;
+function ensure() {
+  if (!ctx) {
+    ctx = new AudioContext(); master = new GainNode(ctx, { gain: volume() });
+    const lim = new DynamicsCompressorNode(ctx, { threshold: -6, knee: 6, ratio: 12, attack: .003, release: .25 });
+    master.connect(lim).connect(ctx.destination);
+  }
+  ctx.resume();
+}
+function stop() {
+  if (!now) return;
+  const t = ctx.currentTime;
+  for (const x of now.parts) { x.gate.gain.setTargetAtTime(0, t, .04); x.graph.stop(t+.4); }
+  now = null; paint();
+}
+function play(sound, i) {
+  ensure();
+  if (now?.sound !== sound) {
+    stop();
+    const t = ctx.currentTime + .05;
+    now = { sound, at: ctx.currentTime, parts: sound.versions.map((v, j) => {
+      const graph = v.build(ctx, sound.p), level = new GainNode(ctx, { gain: sound.level[j] }), gate = new GainNode(ctx, { gain: 0 });
+      graph.out.connect(level).connect(gate).connect(master); graph.start(t);
+      return { graph, level, gate };
+    }) };
+  }
+  now.i = i; now.since = ctx.currentTime;
+  now.parts.forEach((x, j) => x.gate.gain.setTargetAtTime(j === i ? 1 : 0, ctx.currentTime, .04));
+  paint();
+}
+function paint() {
+  for (const s of SOUNDS) s.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(now?.sound === s && now.i === i)));
+  $('stop').disabled = !now;
+  $('status').textContent = now ? `Playing ${now.sound.name}: ${now.sound.versions[now.i].name}` : 'Nothing playing';
+}
+
+/* ---------- page ---------- */
+const fmt = (c, v) => (c.step < 1 ? (+v).toFixed(2) : v) + (c.unit || '');
+function report() {
+  $('report').value = SOUNDS.map(s =>
+    `${s.name}: ${s.pick || 'no choice yet'}\n  settings: ${s.controls.map(c => `${c.name} ${fmt(c, s.p[c.key])}`).join(', ')}` +
+    (s.note ? `\n  comment: ${s.note}` : '')).join('\n');
+}
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function card(s) {
+  s.buttons = s.versions.map((v, i) => el('button', { textContent: v.name, disabled: true, onclick: () => play(s, i) }));
+  const sliders = s.controls.map(c => {
+    const out = el('output', { textContent: fmt(c, c.value) });
+    const input = el('input', { type: 'range', min: c.min, max: c.max, step: c.step, value: c.value });
+    input.oninput = () => {
+      s.p[c.key] = +input.value; out.textContent = fmt(c, input.value); report();
+      if (now?.sound === s) now.parts.forEach(x => x.graph.set(s.p));
+      clearTimeout(s.timer);
+      s.timer = setTimeout(async () => {
+        await Promise.all(s.versions.map(async (v, i) => { if (!v.tuned) return; await match(s, i);
+        if (now?.sound === s) now.parts[i].level.gain.setTargetAtTime(s.level[i], ctx.currentTime, .1); }));
+      }, 300);
+    };
+    return el('label', { className: 'slide' }, el('span', { textContent: c.name }), input, out);
+  });
+  const pick = el('select', { onchange() { s.pick = this.value; report(); } },
+    el('option', { value: '', textContent: 'Choose…' }),
+    ...[...s.versions.map(v => v.name), 'No difference', 'None of them'].map(n => el('option', { value: n, textContent: n })));
+  const note = el('textarea', { placeholder: 'Anything that bothers you, such as "too hissy" or "it pulses"', oninput() { s.note = this.value.trim(); report(); } });
+  note.setAttribute('aria-label', `Comment on ${s.name}`);
+  return el('section', {}, el('h2', { textContent: s.name }), el('p', { textContent: s.hint }), el('p', { className: 'dim', textContent: s.time }),
+    el('div', { className: 'row' }, ...s.buttons),
+    el('details', {}, el('summary', { textContent: 'Adjust the three new versions' }), ...sliders),
+    el('p', {}, el('label', {}, 'I prefer ', pick)), note);
+}
+$('cards').append(...SOUNDS.map(card));
+$('stop').onclick = stop;
+$('vol').oninput = () => { $('volOut').textContent = Math.round($('vol').value*100) + '%'; if (master) master.gain.setTargetAtTime(volume(), ctx.currentTime, .04); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('report').value); } catch { $('report').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy verdict', 1500);
+};
+report();
+
+/* ---------- self-test, only with #selftest ---------- */
+async function selftest() {
+  const rows = [];
+  for (const s of SOUNDS) for (const [i, v] of s.versions.entries()) {
+    const x = await render(s, v, 40, false), w = await render(s, v, 40, true);
+    let peak = 0, bad = 0; for (const y of x) { if (!Number.isFinite(y)) bad++; peak = Math.max(peak, Math.abs(y)*s.level[i]); }
+    const o = new OfflineAudioContext(1, 40*RATE, RATE), gg = v.build(o, s.p); let nn = gg.out; for (const Q of [-5.3,-0.0,2.3]) { const q = new BiquadFilterNode(o,{type:'highpass',frequency:2500,Q}); nn.connect(q); nn = q; } nn.connect(o.destination); gg.start(0); const hi = rms((await o.startRendering()).getChannelData(0));
+    const win = []; for (let a = RATE; a + RATE/4 <= x.length; a += RATE/4) win.push(rms(x, a, a+RATE/4));
+    const lag = (s.id === 'noise' && i === 0 ? 4 : 10)*RATE; let xy=0, xx=0, yy=0;
+    for (let j = RATE; j + lag < x.length; j++) { xy += x[j]*x[j+lag]; xx += x[j]**2; yy += x[j+lag]**2; }
+    rows.push(`${s.id} | ${v.name} | invalid ${bad} | matched loudness ${(rms(w)*s.level[i]).toFixed(4)} | peak ${peak.toFixed(2)} | level range ${(20*Math.log10(Math.max(...win)/Math.min(...win))).toFixed(1)} dB | hiss ${(20*Math.log10(hi/rms(x))).toFixed(1)} dB | crest ${(20*Math.log10(peak/s.level[i]/rms(x))).toFixed(1)} dB | repeat ${(xy/Math.sqrt(xx*yy)).toFixed(2)}`);
+  }
+  document.body.append(el('pre', { id: 'results', textContent: rows.join('\n') }));
+}
+setTimeout(async () => {
+  try {
+    makeBuffers();
+    for (const s of SOUNDS) { for (let i = 0; i < s.versions.length; i++) await match(s, i); s.buttons.forEach(b => b.disabled = false); }
+    if (location.hash === '#selftest') await selftest();
+    if (!now) $('status').textContent = 'Ready';
+  } catch (e) { $('status').textContent = 'Could not prepare the sounds: ' + e.message; console.error(e); }
+}, 30);
+</script>
+</body>
+</html>
