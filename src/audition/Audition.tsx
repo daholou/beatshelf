@@ -5,7 +5,7 @@ import type { CheckResult } from './checks.ts';
 import type { AuditionPlayer, NowPlaying } from './player.ts';
 
 const LISTEN_FOR: Record<LayerId, string> = {
-  rain: 'Soft, steady rain with dull little taps. Not a leaky pipe, and no hiss.',
+  rain: 'Soft, steady rain with a patter of dull little taps. Not a leaky pipe, not a crackling fire, and no hiss.',
   brown: 'A deep, even rumble. No bump that comes back regularly.',
   wind: 'Air moving outside, with slow gusts. Not a whistle or a pipe.',
   crackle: 'Soft crackles over a low fire, with no pattern that comes back.',

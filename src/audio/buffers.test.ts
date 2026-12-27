@@ -14,7 +14,7 @@ const joinStep = (samples: Samples) => Math.abs(samples[0] - samples[samples.len
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
   brown: noiseLoop('brown', 2, createRandom(2)),
-  taps: tapLoop(2, 14, createRandom(5)),
+  taps: tapLoop(2, 60, createRandom(5)),
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
 };
 
@@ -29,7 +29,7 @@ test('noise is scaled to a peak of 0.9', () => {
 });
 
 test('every random draw of rain taps is about equally loud', () => {
-  const levels = Array.from({ length: 12 }, (_, seed) => rms(tapLoop(20, 14, createRandom(seed))));
+  const levels = Array.from({ length: 12 }, (_, seed) => rms(tapLoop(20, 60, createRandom(seed))));
   expect(Math.max(...levels) / Math.min(...levels)).toBeLessThan(1.25);
 });
 

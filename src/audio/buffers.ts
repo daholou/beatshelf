@@ -88,14 +88,15 @@ export function tap(random: Random): Samples {
 }
 
 /**
- * Taps at random times: most are faint, a few are loud. Taps that run past the end wrap to the start.
+ * Taps at random times, fairly even in level: a few loud ones would sound like a crackling fire.
+ * Taps that run past the end wrap to the start.
  * Not scaled to a peak: one chance overlap would then make all the other taps fainter.
  */
 export function tapLoop(seconds: number, perSecond: number, random: Random): Samples {
   const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
   for (let count = 0; count < seconds * perSecond; count++) {
     const start = Math.floor(random() * out.length);
-    const level = 0.1 + 0.9 * random() ** 3;
+    const level = 0.4 + 0.6 * random() ** 3;
     tap(random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
   }
   return out;
@@ -157,7 +158,7 @@ export function createSharedBuffers(random: Random): SharedBuffers {
   return {
     pink: toBuffer(noiseLoop('pink', 10, random), SAMPLE_RATE),
     brown: toBuffer(noiseLoop('brown', 10, random), SAMPLE_RATE),
-    taps: toBuffer(tapLoop(20, 14, random), SAMPLE_RATE),
+    taps: toBuffer(tapLoop(20, 60, random), SAMPLE_RATE),
     gust: toBuffer(movementLoop(120, 2, 7, random), MOVEMENT_RATE),
     drift: toBuffer(movementLoop(120, 4, 14, random), MOVEMENT_RATE),
     flicker: toBuffer(movementLoop(60, 0.3, 1.6, random), MOVEMENT_RATE),

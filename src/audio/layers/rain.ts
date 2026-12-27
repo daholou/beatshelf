@@ -16,7 +16,7 @@ export const createRain: LayerFactory = (ctx, buffers, random) => {
   modulate(ctx, drift, 280, soften.frequency);
   modulate(ctx, drift, 0.1, wash.gain);
 
-  const taps = new GainNode(ctx, { gain: 0.5 });
+  const taps = new GainNode(ctx, { gain: 0.166 });
   sources.doubled(buffers.taps).connect(taps).connect(output);
 
   return {

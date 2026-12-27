@@ -131,7 +131,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Taps**
 - *Like:* many tiny events scattered at random over a timeline.
-- *Hear:* dull little ticks over the rain, like drops on a window. They have no pitch: drops with a rising pitch sounded like a leaky pipe.
+- *Hear:* a steady patter over the rain, like drops on a window. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
 **Burst**
