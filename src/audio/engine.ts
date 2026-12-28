@@ -4,15 +4,25 @@ import { createChannelStrip } from './channelStrip.ts';
 import { createLayer, LAYERS } from './layers/index.ts';
 import { createMediaElement, type MediaElement } from './mediaElement.ts';
 import { createMasterChain, type MasterChain } from './master.ts';
-import type { AudioEngine, ChannelStrip, EngineStatus, LayerGenerator, SharedBuffers } from './types.ts';
+import type {
+  AnalyserData,
+  AudioEngine,
+  ChannelStrip,
+  EngineStatus,
+  LayerGenerator,
+  SharedBuffers,
+} from './types.ts';
 
 const SUSPEND_AFTER_MS = 300;
+const NO_SOUND_YET: AnalyserData = { bins: new Uint8Array(0), binHz: 0 };
 
 interface Graph {
   ctx: AudioContext;
   master: MasterChain;
   strips: Map<string, ChannelStrip>;
   layers: LayerGenerator[];
+  analyser: AnalyserNode;
+  analysis: AnalyserData;
 }
 
 /** Tells phones this is media playback, where the browser supports it (iOS Safari). */
@@ -73,8 +83,14 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       layer.start(ctx.currentTime);
       return layer;
     });
+    const analyser = new AnalyserNode(ctx, { fftSize: 2048, smoothingTimeConstant: 0.8 });
+    master.output.connect(analyser);
+    const analysis = {
+      bins: new Uint8Array(analyser.frequencyBinCount),
+      binHz: ctx.sampleRate / analyser.fftSize,
+    };
     ctx.onstatechange = () => handleStateChange(ctx, master);
-    return { ctx, master, strips, layers };
+    return { ctx, master, strips, layers, analyser, analysis };
   }
 
   function applyLayer(strip: ChannelStrip, before: LayerState | undefined, after: LayerState) {
@@ -142,6 +158,11 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
     setMasterMuted(masterMuted) {
       setStatus({ masterMuted });
       graph?.master.setLevel(mix.masterVolume, masterMuted);
+    },
+    getAnalyserData() {
+      if (!graph) return NO_SOUND_YET;
+      graph.analyser.getByteFrequencyData(graph.analysis.bins);
+      return graph.analysis;
     },
     getStatus: () => status,
     subscribe(listener) {
