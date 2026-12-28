@@ -3,6 +3,7 @@ import type { AudioEngine } from './audio/types.ts';
 import { MixerPanel } from './components/MixerPanel.tsx';
 import { PresetPicker } from './components/PresetPicker.tsx';
 import { ShareButton } from './components/ShareButton.tsx';
+import { SleepTimer } from './components/SleepTimer.tsx';
 import { SpatialPad } from './components/SpatialPad.tsx';
 import { ThemePicker } from './components/ThemePicker.tsx';
 import { TransportBar } from './components/TransportBar.tsx';
@@ -14,7 +15,10 @@ import { AmbientCanvas } from './visualizer/AmbientCanvas.tsx';
 import { layerLevel } from './visualizer/particles.ts';
 
 export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedMix }) {
-  const { playing, masterMuted } = useSyncExternalStore(engine.subscribe, engine.getStatus);
+  const { playing, masterMuted, sleepRemainingSec } = useSyncExternalStore(
+    engine.subscribe,
+    engine.getStatus,
+  );
   const { mix, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset, undoPreset } =
     useMix(engine, initial);
   const [failed, setFailed] = useState(false);
@@ -63,6 +67,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
         )}
         <TransportBar
           playing={playing}
+          sleepRemainingSec={sleepRemainingSec}
           volume={mix.masterVolume}
           muted={masterMuted}
           onTogglePlay={() => void togglePlay()}
@@ -77,8 +82,14 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
             <h1 className="text-3xl font-semibold">BeatShelf</h1>
             <ShareButton mix={mix} />
           </div>
-          <section aria-labelledby="presets" className="panel rounded-3xl p-4 sm:p-6">
+          <section aria-labelledby="presets" className="panel grid gap-4 rounded-3xl p-4 sm:p-6">
             <PresetPicker mix={mix} onChoose={choosePreset} onUndo={undoPreset} />
+            <SleepTimer
+              playing={playing}
+              remainingSec={sleepRemainingSec}
+              onStart={engine.startSleepTimer}
+              onCancel={engine.cancelSleepTimer}
+            />
           </section>
           <MixerPanel layers={mix.layers} onChange={changeLayer} />
           <SpatialPad layers={mix.layers} onChange={changeLayer} />

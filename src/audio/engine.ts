@@ -14,6 +14,7 @@ import type {
 } from './types.ts';
 
 const SUSPEND_AFTER_MS = 300;
+const SLEEP_FADE_SEC = 30;
 const NO_SOUND_YET: AnalyserData = { bins: new Uint8Array(0), binHz: 0 };
 
 interface Graph {
@@ -33,13 +34,15 @@ function requestPlaybackSession(): void {
 
 export function createAudioEngine(initialMix: MixState): AudioEngine {
   let mix = initialMix;
-  let status: EngineStatus = { playing: false, masterMuted: false };
+  let status: EngineStatus = { playing: false, masterMuted: false, sleepRemainingSec: null };
   let graph: Graph | undefined;
   let buffers: SharedBuffers | undefined;
   /** What the user last asked for. `status.playing` is what is really happening. */
   let wanted = false;
   let media: MediaElement | undefined;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Set while a sleep timer runs. It only updates the time left: the fade itself is already planned. */
+  let sleepTicker: ReturnType<typeof setInterval> | undefined;
   const listeners = new Set<() => void>();
 
   // Prepare the sounds once the page has loaded, so the first play() is immediate.
@@ -55,8 +58,9 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       // The system stopped the sound, for example for a phone call.
       wanted = false;
       media?.pause();
+      dropSleepTimer(master);
       master.fadeTo(0);
-      setStatus({ playing: false });
+      setStatus({ playing: false, sleepRemainingSec: null });
     } else if (ctx.state === 'running' && !wanted && suspendTimer === undefined) {
       void ctx.suspend(); // The system resumed it, but the user has not.
     }
@@ -114,8 +118,34 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
     wanted = false;
     media?.pause();
     if (!graph || !status.playing) return;
+    dropSleepTimer(graph.master);
     fadeOutAndSuspend(graph);
-    setStatus({ playing: false });
+    setStatus({ playing: false, sleepRemainingSec: null });
+  }
+
+  function dropSleepTimer(master: MasterChain) {
+    if (sleepTicker === undefined) return;
+    clearInterval(sleepTicker);
+    sleepTicker = undefined;
+    master.dropPlannedFade();
+  }
+
+  function startSleepTimer(minutes: number) {
+    if (!graph || !status.playing) return;
+    const { ctx, master } = graph;
+    if (sleepTicker !== undefined) {
+      dropSleepTimer(master);
+      master.fadeTo(1);
+    }
+    const endsAt = ctx.currentTime + minutes * 60;
+    master.planFadeOut(endsAt - SLEEP_FADE_SEC, endsAt);
+    const tick = () => {
+      const sleepRemainingSec = Math.ceil(endsAt - ctx.currentTime);
+      if (sleepRemainingSec <= 0) pause();
+      else setStatus({ sleepRemainingSec });
+    };
+    sleepTicker = setInterval(tick, 1000);
+    tick();
   }
 
   async function play() {
@@ -159,6 +189,13 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       setStatus({ masterMuted });
       graph?.master.setLevel(mix.masterVolume, masterMuted);
     },
+    startSleepTimer,
+    cancelSleepTimer() {
+      if (!graph || sleepTicker === undefined) return;
+      dropSleepTimer(graph.master);
+      graph.master.fadeTo(1);
+      setStatus({ sleepRemainingSec: null });
+    },
     getAnalyserData() {
       if (!graph) return NO_SOUND_YET;
       graph.analyser.getByteFrequencyData(graph.analysis.bins);
@@ -173,6 +210,7 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       wanted = false;
       clearTimeout(prepareTimer);
       clearTimeout(suspendTimer);
+      clearInterval(sleepTicker);
       listeners.clear();
       media?.dispose();
       media = undefined;

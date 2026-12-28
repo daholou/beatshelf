@@ -11,6 +11,10 @@ export interface MasterChain {
   setLevel(volume: number, muted: boolean): void;
   /** Fades the whole mix to 0 (silent) or 1. */
   fadeTo(target: 0 | 1): void;
+  /** Plans a slow fade to silence, on the audio clock. */
+  planFadeOut(startsAt: number, endsAt: number): void;
+  /** Drops the planned fade, or stops it where it is. Follow with fadeTo(). */
+  dropPlannedFade(): void;
 }
 
 /** Master volume, fade and safety limiter, connected to the speakers. */
@@ -37,5 +41,14 @@ export function createMasterChain(
     output: limiter,
     setLevel: (volume, muted) => glide(ctx, master.gain, level(volume, muted)),
     fadeTo: (target) => glide(ctx, fade.gain, target),
+    planFadeOut(startsAt, endsAt) {
+      fade.gain.setValueAtTime(1, startsAt);
+      fade.gain.linearRampToValueAtTime(0, endsAt);
+    },
+    dropPlannedFade() {
+      const { value } = fade.gain;
+      fade.gain.cancelScheduledValues(ctx.currentTime);
+      fade.gain.setValueAtTime(value, ctx.currentTime);
+    },
   };
 }
