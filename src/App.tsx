@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import type { AudioEngine } from './audio/types.ts';
 import { MixerPanel } from './components/MixerPanel.tsx';
 import { ShareButton } from './components/ShareButton.tsx';
+import { SpatialPad } from './components/SpatialPad.tsx';
 import { TransportBar } from './components/TransportBar.tsx';
 import type { LoadedMix } from './state/urlState.ts';
 import { useMix } from './state/useMix.ts';
@@ -50,13 +51,15 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
           onToggleMute={() => engine.setMasterMuted(!masterMuted)}
         />
       </div>
-      <div className="min-h-0 flex-1 scroll-py-4 overflow-y-auto">
+      {/* The space kept on both sides for a scrollbar lines the panels up with the bar. */}
+      <div className="min-h-0 flex-1 scroll-py-4 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-6 pb-2 sm:pt-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-3xl font-semibold">BeatShelf</h1>
             <ShareButton mix={mix} />
           </div>
           <MixerPanel layers={mix.layers} onChange={changeLayer} />
+          <SpatialPad layers={mix.layers} onChange={changeLayer} />
         </div>
       </div>
     </main>

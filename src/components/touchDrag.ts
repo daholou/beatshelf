@@ -1,3 +1,5 @@
+import { clamp } from '../audio/params.ts';
+
 const DECIDE_AFTER_PX = 8;
 
 /** What a finger that has moved this far is doing, or undefined while it is too early to tell. */
@@ -6,8 +8,8 @@ export function touchIntent(dx: number, dy: number): 'slide' | 'scroll' | undefi
   return Math.abs(dx) > Math.abs(dy) ? 'slide' : 'scroll';
 }
 
-/** The volume after dragging sideways by `dx` pixels, in steps of 1%. */
-export function volumeAfterDrag(volume: number, dx: number, trackPx: number): number {
-  const next = Math.round((volume + dx / trackPx) * 100) / 100;
-  return Math.min(1, Math.max(0, next));
+/** The value after dragging by `px` pixels along a track, in steps of 0.01. */
+export function valueAfterDrag(value: number, px: number, trackPx: number, min = 0, max = 1): number {
+  const next = Math.round((value + (px / trackPx) * (max - min)) * 100) / 100;
+  return clamp(next, min, max);
 }

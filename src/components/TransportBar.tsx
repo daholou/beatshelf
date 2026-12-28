@@ -1,5 +1,6 @@
+import { percent } from './format.ts';
 import { MuteButton } from './MuteButton.tsx';
-import { VolumeSlider } from './VolumeSlider.tsx';
+import { Slider } from './Slider.tsx';
 
 interface Props {
   playing: boolean;
@@ -27,9 +28,15 @@ export function TransportBar(props: Props) {
       <div className={`min-w-0 flex-1 ${muted ? 'text-dim' : ''}`}>
         <div className="flex justify-between text-sm">
           <span>Master</span>
-          <span className="tabular-nums">{Math.round(volume * 100)}%</span>
+          <span className="tabular-nums">{percent(volume)}</span>
         </div>
-        <VolumeSlider label="Master volume" volume={volume} muted={muted} onChange={onVolumeChange} />
+        <Slider
+          label="Master volume"
+          value={volume}
+          valueText={percent(volume)}
+          dimmed={muted}
+          onChange={onVolumeChange}
+        />
       </div>
       <MuteButton label="Mute everything" muted={muted} onToggle={onToggleMute} />
     </section>

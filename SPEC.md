@@ -44,7 +44,7 @@ The master gain includes a fixed boost of 4 *(tune)*. Layers leave headroom for 
 
 The depth filter uses Q −3, which adds no resonance.
 
-Limiter settings *(tune)*: `threshold -15`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1. A slower attack let crackles through at 1.2, which distorts.
+Limiter settings *(tune)*: `threshold -15`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1, but only just (0.99 at most over 12 random seeds) when all are near and on the same side. A slower attack let crackles through at 1.2, which distorts.
 
 ## 3. Audio engine
 
@@ -177,7 +177,7 @@ A development-only page, `audition.html`, for telling a bug from a matter of tas
   - the peak stays below 1
   - no jump at a loop join larger than those within the noise itself
   - at least 80% of the energy lies in the layer's expected frequency range
-  - every layer together at full volume stays at or below 1 after the limiter
+  - every layer together at full volume, near and on the same side, stays at or below 1 after the limiter
 
 **Reading the result:** a failed check is a bug, so fix the code. If every check passes but it sounds wrong, it is taste, so adjust the recipe.
 
@@ -263,15 +263,16 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 
 - **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker.
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
-- **Volume sliders:** steps of 1%, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes the volume.
+- **Sliders** (volumes, and pan and depth under the pad): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
-- **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
+- **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent and muted layers are dimmed.
+- **Choosing a layer:** all layers start at the same place, so their handles overlap. The layer names under the pad choose one, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the pad scrolls.
 - **Transport bar:** play/pause, master volume, master mute, sleep timer.
 - **Share button:** at the top, beside the title. In the transport bar it would leave too little room for the master volume on a small phone.
 - **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
-- **Accessibility:** each pad handle also has two labelled range inputs (pan, depth), so the pad works by keyboard and screen reader.
+- **Accessibility:** two labelled range inputs (pan, depth) move the chosen layer, so the pad works by keyboard and screen reader. The pad itself is hidden from screen readers.
 
 ## 8. Visualizer
 
@@ -358,11 +359,14 @@ beatshelf/
     │   └── bands.ts           # energy between two frequencies (tested)
     └── components/
         ├── MixerPanel.tsx
-        ├── VolumeSlider.tsx   # shared by the mixer and the transport bar
+        ├── Slider.tsx         # shared by the mixer, the transport bar and the pad
         ├── MuteButton.tsx     # shared by the mixer and the transport bar
         ├── useTouchDrag.ts    # tells a drag from a scroll on touch screens
         ├── touchDrag.ts       # the math behind it (tested)
         ├── SpatialPad.tsx
+        ├── padDrag.ts         # the math behind it (tested)
+        ├── LayerIcon.tsx
+        ├── format.ts          # values in words (tested)
         ├── TransportBar.tsx
         ├── ShareButton.tsx
         ├── PresetPicker.tsx
