@@ -260,7 +260,7 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 
 - **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker.
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
-- **Volume sliders:** steps of 1%, shown as a percentage. On touch screens only the thumb responds, so scrolling over a slider doesn't change the volume.
+- **Volume sliders:** steps of 1%, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes the volume.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
 - **Transport bar:** play/pause, master volume, master mute, sleep timer, share.
@@ -355,6 +355,8 @@ beatshelf/
         ├── MixerPanel.tsx
         ├── VolumeSlider.tsx   # shared by the mixer and the transport bar
         ├── MuteButton.tsx     # shared by the mixer and the transport bar
+        ├── useTouchDrag.ts    # tells a drag from a scroll on touch screens
+        ├── touchDrag.ts       # the math behind it (tested)
         ├── SpatialPad.tsx
         ├── TransportBar.tsx
         ├── PresetPicker.tsx

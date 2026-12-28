@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
+import { useTouchDrag } from './useTouchDrag.ts';
 
 interface Props {
   label: string;
@@ -9,7 +10,7 @@ interface Props {
 }
 
 export function VolumeSlider({ label, volume, muted, onChange }: Props) {
-  const volumeBeforeTouch = useRef(volume);
+  const { isTouching, handlers } = useTouchDrag(volume, onChange);
   const percent = `${Math.round(volume * 100)}%`;
   return (
     <input
@@ -20,10 +21,10 @@ export function VolumeSlider({ label, volume, muted, onChange }: Props) {
       max={1}
       step={0.01}
       value={volume}
-      onPointerDown={() => (volumeBeforeTouch.current = volume)}
-      // The browser took over the gesture to scroll the page, so undo what it changed.
-      onPointerCancel={() => onChange(volumeBeforeTouch.current)}
-      onChange={(event) => onChange(Number(event.target.value))}
+      {...handlers}
+      onChange={(event) => {
+        if (!isTouching()) onChange(Number(event.target.value));
+      }}
       className={`slider focus-ring ${muted ? 'text-dim' : 'text-accent'}`}
       style={{ '--value': volume } as CSSProperties}
     />
