@@ -4,6 +4,9 @@ import { glide } from './smoothing.ts';
 /** Layers leave headroom for sudden peaks such as crackles. This brings the mix to a normal level. */
 const BOOST = 4;
 
+/** The planned fade is a chain of short glides, this far apart. */
+const FADE_STEP_SEC = 0.25;
+
 export interface MasterChain {
   readonly input: AudioNode;
   /** What the speakers get, for the visualizer to observe. */
@@ -13,7 +16,7 @@ export interface MasterChain {
   fadeTo(target: 0 | 1): void;
   /** Plans a slow fade to silence, on the audio clock. */
   planFadeOut(startsAt: number, endsAt: number): void;
-  /** Drops the planned fade, or stops it where it is. Follow with fadeTo(). */
+  /** Drops what is left of the planned fade. Follow with fadeTo(). */
   dropPlannedFade(): void;
 }
 
@@ -42,13 +45,15 @@ export function createMasterChain(
     setLevel: (volume, muted) => glide(ctx, master.gain, level(volume, muted)),
     fadeTo: (target) => glide(ctx, fade.gain, target),
     planFadeOut(startsAt, endsAt) {
-      fade.gain.setValueAtTime(1, startsAt);
-      fade.gain.linearRampToValueAtTime(0, endsAt);
+      // Not one long ramp: removing that while it runs makes the volume jump for an instant.
+      const steps = Math.round((endsAt - startsAt) / FADE_STEP_SEC);
+      for (let step = 0; step < steps; step++) {
+        const at = startsAt + step * FADE_STEP_SEC;
+        fade.gain.setTargetAtTime(1 - (step + 1) / steps, at, FADE_STEP_SEC);
+      }
     },
     dropPlannedFade() {
-      const { value } = fade.gain;
-      fade.gain.cancelScheduledValues(ctx.currentTime);
-      fade.gain.setValueAtTime(value, ctx.currentTime);
+      fade.gain.cancelScheduledValues(ctx.currentTime); // the current glide goes on
     },
   };
 }
