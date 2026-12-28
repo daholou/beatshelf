@@ -13,7 +13,6 @@
 :root {
   color-scheme: dark;
   background: var(--color-night);
-  scroll-padding-block: 1rem 8rem; /* keeps the focused control clear of the transport bar */
 }
 
 @utility focus-ring {

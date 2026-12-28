@@ -262,6 +262,7 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
 - **Volume sliders:** steps of 1%, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes the volume.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
+- **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
 - **Transport bar:** play/pause, master volume, master mute, sleep timer, share.
 - **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
