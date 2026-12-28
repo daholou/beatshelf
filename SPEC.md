@@ -88,7 +88,7 @@ export interface AudioEngine {
   setMasterMuted(muted: boolean): void;
   startSleepTimer(minutes: number): void; // milestone 5
   cancelSleepTimer(): void;               // milestone 5
-  getAnalyserData(): { bins: Uint8Array; binHz: number }; // milestone 4. Same array reused each call
+  getAnalyserData(): AnalyserData; // { bins: Uint8Array; binHz: number }. Same array reused each call
   getStatus(): EngineStatus;       // stable reference until something changes
   subscribe(listener: () => void): () => void;
   dispose(): void;
@@ -279,9 +279,11 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 - One full-screen `<canvas>` behind the panels, with `pointer-events: none` and `devicePixelRatio` capped at 2.
 - Analyser: `fftSize = 2048`, `smoothingTimeConstant = 0.8`. At 48 kHz each bin covers about 23 Hz, enough to see detail in the bass.
 - The analyser hears the whole mix, not single layers. So:
-  - **Glow** follows the measured energy between 20 and 250 Hz.
-  - **Rain streaks** scale with the `rain` volume, and **embers** with the `crackle` volume (0 when muted).
-- The animation loop stops when audio is paused or the page is hidden.
+  - **Glow** follows the measured energy between 20 and 250 Hz: dark at −60 dB, brightest at −22 dB *(tune)*. It takes about half a second to follow, so it never flashes.
+  - **Rain streaks** scale with the `rain` volume, and **embers** with the `crackle` volume (0 when muted). Both also scale with the master volume, and disappear with master mute, so nothing falls in silence.
+- Colors come from the theme: glow from `accent`, streaks from `ink`, embers from `ember`.
+- At most 30 frames per second, to spare phones.
+- The animation loop stops when audio is paused, after a fade of 0.5 s, or at once when the page is hidden.
 - With `prefers-reduced-motion`, draw a still themed background and run no loop.
 
 ## 9. Phones and lock screens
@@ -355,7 +357,9 @@ beatshelf/
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
     ├── visualizer/
-    │   ├── AmbientCanvas.tsx
+    │   ├── AmbientCanvas.tsx  # the canvas element
+    │   ├── ambient.ts         # the animation loop and the drawing
+    │   ├── particles.ts       # where streaks and embers are (tested)
     │   └── bands.ts           # energy between two frequencies (tested)
     └── components/
         ├── MixerPanel.tsx

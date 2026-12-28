@@ -6,6 +6,8 @@ import { SpatialPad } from './components/SpatialPad.tsx';
 import { TransportBar } from './components/TransportBar.tsx';
 import type { LoadedMix } from './state/urlState.ts';
 import { useMix } from './state/useMix.ts';
+import { AmbientCanvas } from './visualizer/AmbientCanvas.tsx';
+import { layerLevel } from './visualizer/particles.ts';
 
 export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedMix }) {
   const { playing, masterMuted } = useSyncExternalStore(engine.subscribe, engine.getStatus);
@@ -29,7 +31,12 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
   return (
     // Only the mixer area scrolls. If the page did, phone browsers would slide their toolbar in and
     // out, and the transport bar would jump.
-    <main className="flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink">
+    <main className="relative isolate flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink">
+      <AmbientCanvas
+        engine={engine}
+        rain={layerLevel(mix, 'rain', masterMuted)}
+        embers={layerLevel(mix, 'crackle', masterMuted)}
+      />
       {/* First in keyboard order, so Play is one Tab away, but shown at the bottom. */}
       <div className="order-last mx-auto grid w-full max-w-2xl gap-2 px-4 pt-2 pb-4">
         {damagedLink && (
