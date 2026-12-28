@@ -232,14 +232,17 @@ React owns `MixState` and passes each change to `engine.applyMix()`.
 
 1. Round numbers to 2 decimals, `JSON.stringify`, then base64url without padding.
 2. Write `#s=<encoded>` with `history.replaceState()`, 300 ms after the last change. Assigning `location.hash` would add a Back-button entry each time.
-3. The Share button writes any pending change first, then copies the URL.
+3. The Share button writes any pending change first, then copies the URL. Where the browser doesn't allow copying (it needs https or localhost), it shows the URL selected in a box instead.
+
+The address stays plain until the first change, so opening the plain address always gives the default preset.
 
 ### Reading the URL
 
 Read on load and on `hashchange` (a link pasted into an open tab). Treat the content as untrusted:
 
-- Missing, longer than 4096 characters, unreadable, or an unknown `v`: use the default preset.
-- Numbers: clamp to range. Missing or not finite: use the layer defaults.
+- Missing: use the default preset.
+- Longer than 4096 characters, unreadable, without a list of layers, or an unknown `v`: use the default preset, and say that the link could not be read until the mix changes.
+- Numbers: clamp to range. Missing or not finite: use the layer defaults, or 0.8 for the master volume.
 - Unknown theme: use the default preset's theme.
 - Unknown layer ID: ignore it. Duplicate: keep the first.
 - Missing layer: add it at volume 0.
@@ -264,7 +267,8 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent layers are dimmed.
-- **Transport bar:** play/pause, master volume, master mute, sleep timer, share.
+- **Transport bar:** play/pause, master volume, master mute, sleep timer.
+- **Share button:** at the top, beside the title. In the transport bar it would leave too little room for the master volume on a small phone.
 - **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
 - **Accessibility:** each pad handle also has two labelled range inputs (pan, depth), so the pad works by keyboard and screen reader.
@@ -360,6 +364,7 @@ beatshelf/
         ├── touchDrag.ts       # the math behind it (tested)
         ├── SpatialPad.tsx
         ├── TransportBar.tsx
+        ├── ShareButton.tsx
         ├── PresetPicker.tsx
         └── ThemePicker.tsx
 ```
