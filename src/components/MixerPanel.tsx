@@ -1,6 +1,7 @@
 import { LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
+import { percent } from './format.ts';
 import { MuteButton } from './MuteButton.tsx';
-import { VolumeSlider } from './VolumeSlider.tsx';
+import { Slider } from './Slider.tsx';
 
 interface Props {
   layers: LayerState[];
@@ -24,12 +25,13 @@ export function MixerPanel({ layers, onChange }: Props) {
               }`}
             >
               <span>{name}</span>
-              <span className="text-right tabular-nums sm:order-1">{Math.round(volume * 100)}%</span>
+              <span className="text-right tabular-nums sm:order-1">{percent(volume)}</span>
               <div className="col-span-2 sm:col-span-1">
-                <VolumeSlider
+                <Slider
                   label={`${name} volume`}
-                  volume={volume}
-                  muted={muted}
+                  value={volume}
+                  valueText={percent(volume)}
+                  dimmed={muted}
                   onChange={(next) => onChange(id, { volume: next })}
                 />
               </div>

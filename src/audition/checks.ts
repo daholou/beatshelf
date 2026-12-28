@@ -69,13 +69,13 @@ export async function runChecks(buffers: SharedBuffers, seed: number): Promise<C
   return results;
 }
 
-/** The worst case: every layer, near, at full volume, after the limiter. */
+/** The worst case: every layer, near, on the same side, at full volume, after the limiter. */
 async function peakOfFullMix(buffers: SharedBuffers, seed: number): Promise<number> {
   const ctx = new OfflineAudioContext(2, RENDER_SEC * RATE, RATE);
   const master = createMasterChain(ctx, { volume: 1, muted: false, fade: 1 });
   for (const definition of LAYERS) {
     const layer = createLayer(definition, ctx, buffers, createRandom(seed));
-    const strip = createChannelStrip(ctx, { volume: 1, pan: 0, depth: 1, muted: false });
+    const strip = createChannelStrip(ctx, { volume: 1, pan: -1, depth: 1, muted: false });
     layer.output.connect(strip.input);
     strip.output.connect(master.input);
     layer.start(0);

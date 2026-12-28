@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { LAYERS } from '../audio/layers/index.ts';
-import { changeLayer, LAYER_IDS } from './mix.ts';
+import { changeLayer, LAYER_IDS, sanitizeMix } from './mix.ts';
 import { DEFAULT_MIX } from './presets.ts';
 
 test('the default mix has every layer, in order', () => {
@@ -37,4 +37,46 @@ test('muting keeps the volume, and a new volume keeps the mute', () => {
     volume: 0.3,
     muted: true,
   });
+});
+
+const layer = (id: string, change = {}) => ({ id, volume: 0.5, pan: 0.2, depth: 0.3, muted: true, ...change });
+const sanitizeLayers = (...layers: unknown[]) => sanitizeMix({ v: 1, layers }, 'moss')?.layers;
+
+test('sanitizing keeps a valid mix as it is', () => {
+  expect(sanitizeMix(structuredClone(DEFAULT_MIX), 'ember')).toEqual(DEFAULT_MIX);
+});
+
+test('sanitizing rejects what is not a mix, or has an unknown version', () => {
+  for (const data of [null, 1, 'mix', [], {}, { v: 2, layers: [] }, { v: '1', layers: [] }, { v: 1 }]) {
+    expect(sanitizeMix(data, 'moss')).toBeUndefined();
+  }
+});
+
+test('sanitizing clamps numbers, and replaces those that are not finite numbers', () => {
+  expect(sanitizeLayers(layer('rain', { volume: 7, pan: -3, depth: -1 }))?.[0]).toMatchObject({
+    volume: 1,
+    pan: -1,
+    depth: 0,
+  });
+  expect(
+    sanitizeLayers(layer('rain', { volume: '1', pan: null, depth: Infinity, muted: 'yes' }))?.[0],
+  ).toEqual({ id: 'rain', volume: 0, pan: 0, depth: 0.7, muted: false });
+  expect(sanitizeMix({ v: 1, masterVolume: 5, layers: [] }, 'moss')?.masterVolume).toBe(1);
+  expect(sanitizeMix({ v: 1, layers: [] }, 'moss')?.masterVolume).toBe(0.8);
+});
+
+test('sanitizing ignores unknown layers and duplicates, and adds missing layers silently', () => {
+  const layers = sanitizeLayers(null, layer('ocean'), layer('wind'), layer('wind', { volume: 1 }));
+  expect(layers?.map(({ id, volume }) => [id, volume])).toEqual([
+    ['rain', 0],
+    ['brown', 0],
+    ['wind', 0.5],
+    ['crackle', 0],
+    ['drone', 0],
+  ]);
+});
+
+test('sanitizing replaces an unknown theme', () => {
+  expect(sanitizeMix({ v: 1, theme: 'neon', layers: [] }, 'moss')?.theme).toBe('moss');
+  expect(sanitizeMix({ v: 1, theme: 'ember', layers: [] }, 'moss')?.theme).toBe('ember');
 });
