@@ -17,6 +17,8 @@ export interface Levels {
 
 export interface Ambient {
   setLevels(levels: Levels): void;
+  /** Call when the theme has changed. */
+  readColors(): void;
   dispose(): void;
 }
 
@@ -26,7 +28,7 @@ export interface Ambient {
  */
 export function createAmbient(canvas: HTMLCanvasElement, engine: AudioEngine): Ambient {
   const context = canvas.getContext('2d');
-  if (!context) return { setLevels() {}, dispose() {} };
+  if (!context) return { setLevels() {}, readColors() {}, dispose() {} };
   const g = context;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +52,6 @@ export function createAmbient(canvas: HTMLCanvasElement, engine: AudioEngine): A
       stop();
       if (!playing || reducedMotion.matches) clear();
     } else if (frame === undefined && (playing || shown.all > 0)) {
-      colors = readColors();
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -162,6 +163,9 @@ export function createAmbient(canvas: HTMLCanvasElement, engine: AudioEngine): A
   return {
     setLevels(levels) {
       target = levels;
+    },
+    readColors() {
+      colors = readColors();
     },
     dispose() {
       stop();

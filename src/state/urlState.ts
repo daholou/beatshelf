@@ -18,9 +18,14 @@ export function encodeMix(mix: MixState): string {
   return PREFIX + btoa(json).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
+/** Whether the address holds a mix, readable or not. */
+export function hasLink(hash: string): boolean {
+  return hash.startsWith(PREFIX);
+}
+
 /** Reads `location.hash`, which anyone can have written. Never throws. */
 export function decodeMix(hash: string): LoadedMix {
-  if (!hash.startsWith(PREFIX)) return { mix: DEFAULT_MIX, damaged: false };
+  if (!hasLink(hash)) return { mix: DEFAULT_MIX, damaged: false };
   const mix = hash.length <= MAX_LENGTH ? parse(hash.slice(PREFIX.length)) : undefined;
   return { mix: mix ?? DEFAULT_MIX, damaged: mix === undefined };
 }

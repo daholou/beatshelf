@@ -1,9 +1,13 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AudioEngine } from './audio/types.ts';
 import { MixerPanel } from './components/MixerPanel.tsx';
+import { PresetPicker } from './components/PresetPicker.tsx';
 import { ShareButton } from './components/ShareButton.tsx';
 import { SpatialPad } from './components/SpatialPad.tsx';
+import { ThemePicker } from './components/ThemePicker.tsx';
 import { TransportBar } from './components/TransportBar.tsx';
+import { showOnLockScreen } from './state/mediaSession.ts';
+import { matchingPreset } from './state/presets.ts';
 import type { LoadedMix } from './state/urlState.ts';
 import { useMix } from './state/useMix.ts';
 import { AmbientCanvas } from './visualizer/AmbientCanvas.tsx';
@@ -11,8 +15,12 @@ import { layerLevel } from './visualizer/particles.ts';
 
 export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedMix }) {
   const { playing, masterMuted } = useSyncExternalStore(engine.subscribe, engine.getStatus);
-  const { mix, damagedLink, setMasterVolume, changeLayer } = useMix(engine, initial);
+  const { mix, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset, undoPreset } =
+    useMix(engine, initial);
   const [failed, setFailed] = useState(false);
+
+  const title = matchingPreset(mix)?.name ?? 'Your mix';
+  useEffect(() => showOnLockScreen(title), [title]);
 
   async function togglePlay() {
     if (playing) {
@@ -31,9 +39,13 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
   return (
     // Only the mixer area scrolls. If the page did, phone browsers would slide their toolbar in and
     // out, and the transport bar would jump.
-    <main className="relative isolate flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink">
+    <main
+      data-theme={mix.theme}
+      className="relative isolate flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink"
+    >
       <AmbientCanvas
         engine={engine}
+        theme={mix.theme}
         rain={layerLevel(mix, 'rain', masterMuted)}
         embers={layerLevel(mix, 'crackle', masterMuted)}
       />
@@ -65,8 +77,12 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
             <h1 className="text-3xl font-semibold">BeatShelf</h1>
             <ShareButton mix={mix} />
           </div>
+          <section aria-labelledby="presets" className="panel rounded-3xl p-4 sm:p-6">
+            <PresetPicker mix={mix} onChoose={choosePreset} onUndo={undoPreset} />
+          </section>
           <MixerPanel layers={mix.layers} onChange={changeLayer} />
           <SpatialPad layers={mix.layers} onChange={changeLayer} />
+          <ThemePicker theme={mix.theme} onChoose={setTheme} />
         </div>
       </div>
     </main>

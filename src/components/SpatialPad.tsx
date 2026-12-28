@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
+import { ChoiceChips } from './ChoiceChips.tsx';
 import { depthText, panText } from './format.ts';
 import { LayerIcon } from './LayerIcon.tsx';
 import { padPosition, placeAfterDrag, type Place } from './padDrag.ts';
@@ -51,31 +52,20 @@ export function SpatialPad({ layers, onChange }: Props) {
         </div>
       </div>
 
-      <fieldset className="mt-4">
-        <legend className="text-sm text-dim">Sound to place</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {layers.map((layer) => (
-            <label
-              key={layer.id}
-              className={`relative flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 outline-offset-3 outline-ink has-focus-visible:outline-3 ${
-                layer.id === chosen.id
-                  ? 'border-accent bg-accent text-night'
-                  : `border-line hover:bg-white/10 ${isSilent(layer) ? 'text-dim' : ''}`
-              }`}
-            >
-              <input
-                type="radio"
-                name="sound-to-place"
-                checked={layer.id === chosen.id}
-                onChange={() => setChosenId(layer.id)}
-                className="absolute inset-0 cursor-pointer appearance-none outline-none"
-              />
-              <LayerIcon id={layer.id} />
-              {LAYER_NAMES[layer.id]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div className="mt-4">
+        <ChoiceChips
+          legend="Sound to place"
+          name="sound-to-place"
+          choices={layers.map((layer) => ({
+            id: layer.id,
+            label: LAYER_NAMES[layer.id],
+            icon: <LayerIcon id={layer.id} />,
+            dimmed: isSilent(layer),
+          }))}
+          chosen={chosen.id}
+          onChoose={setChosenId}
+        />
+      </div>
 
       <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <div>
