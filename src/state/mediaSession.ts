@@ -14,5 +14,9 @@ export function connectMediaSession(engine: AudioEngine): void {
 /** Shows what is playing on the lock screen. */
 export function showOnLockScreen(title: string): void {
   if (!('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'BeatShelf' });
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title,
+    artist: 'BeatShelf',
+    artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
+  });
 }

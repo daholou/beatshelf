@@ -78,7 +78,7 @@ export interface ChannelStrip {
 export interface EngineStatus {
   playing: boolean;
   masterMuted: boolean;
-  sleepRemainingSec: number | null; // milestone 5. null = no timer; updated once per second
+  sleepRemainingSec: number | null; // null = no timer; updated once per second
 }
 
 export interface AudioEngine {
@@ -86,8 +86,8 @@ export interface AudioEngine {
   pause(): void;
   applyMix(mix: MixState): void;   // safe before the first play()
   setMasterMuted(muted: boolean): void;
-  startSleepTimer(minutes: number): void; // milestone 5
-  cancelSleepTimer(): void;               // milestone 5
+  startSleepTimer(minutes: number): void; // only works while playing; replaces a running timer
+  cancelSleepTimer(): void;
   getAnalyserData(): AnalyserData; // { bins: Uint8Array; binHz: number }. Same array reused each call
   getStatus(): EngineStatus;       // stable reference until something changes
   subscribe(listener: () => void): () => void;
@@ -199,8 +199,8 @@ All of these are pure functions in `src/audio/params.ts`. They clamp their input
 ### Smoothing
 
 - **Control changes and play/pause:** `setTargetAtTime(target, ctx.currentTime, 0.04)`.
-- **Sleep fade:** `linearRampToValueAtTime()`, always preceded by `setValueAtTime()` to fix the starting point.
-- **Interrupting a fade:** read `param.value`, call `cancelScheduledValues(now)`, then `setValueAtTime(value, now)`, then apply the new change. Don't use `cancelAndHoldAtTime()`: not every browser supports it.
+- **Sleep fade:** a chain of `setTargetAtTime()` glides, one every 0.25 s with a time constant of 0.25 s, that together follow a straight line to 0.
+- **Interrupting the sleep fade:** `cancelScheduledValues(now)` drops the glides still to come, then apply the new change. Don't use one long `linearRampToValueAtTime()`: removing it while it runs lets the volume jump to its starting point for an instant, which was recorded as a click. `cancelAndHoldAtTime()` would avoid that, but not every browser supports it.
 
 ## 6. State and sharing
 
@@ -234,13 +234,17 @@ React owns `MixState` and passes each change to `engine.applyMix()`.
 2. Write `#s=<encoded>` with `history.replaceState()`, 300 ms after the last change. Assigning `location.hash` would add a Back-button entry each time.
 3. The Share button writes any pending change first, then copies the URL. Where the browser doesn't allow copying (it needs https or localhost), it shows the URL selected in a box instead.
 
-The address stays plain until the first change, so opening the plain address always gives the default preset.
+The address stays plain until the first change.
+
+### Remembering the last mix
+
+Whenever the URL is written, the same text is saved on the device (`localStorage`, key `beatshelf.mix`). The plain address, which is also what the installed app opens, gives the saved mix, or the default preset the first time. A link always wins, and opening one doesn't replace the saved mix until the first change. Saved data goes through the same checks as a link. If it is damaged or storage is blocked, the default preset opens without a message.
 
 ### Reading the URL
 
 Read on load and on `hashchange` (a link pasted into an open tab). Treat the content as untrusted:
 
-- Missing: use the default preset.
+- Missing: use the saved mix, or the default preset.
 - Longer than 4096 characters, unreadable, without a list of layers, or an unknown `v`: use the default preset, and say that the link could not be read until the mix changes.
 - Numbers: clamp to range. Missing or not finite: use the layer defaults, or 0.8 for the master volume.
 - Unknown theme: use the default preset's theme.
@@ -259,20 +263,29 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 | Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25` |
 | Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
 
+Choosing a preset replaces the whole mix, theme included. Until the next change, Undo brings back the mix from before, even after trying several presets. A preset is marked as active when the mix sounds exactly like it, whatever the theme.
+
 ## 7. Interface
 
-- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker.
+- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each.
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
 - **Sliders** (volumes, and pan and depth under the pad): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent and muted layers are dimmed.
 - **Choosing a layer:** all layers start at the same place, so their handles overlap. The layer names under the pad choose one, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the pad scrolls.
-- **Transport bar:** play/pause, master volume, master mute, sleep timer.
+- **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer.
 - **Share button:** at the top, beside the title. In the transport bar it would leave too little room for the master volume on a small phone.
-- **Sleep timer:** 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
+- **Sleep timer:** under the presets, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
 - **Accessibility:** two labelled range inputs (pan, depth) move the chosen layer, so the pad works by keyboard and screen reader. The pad itself is hidden from screen readers.
+
+### Installed app
+
+- `vite-plugin-pwa` stores the whole app on the device, so it opens and plays without a network.
+- A new version waits until the app is closed and opened again. Reloading by itself would cut the sound.
+- The lock screen shows the preset's name, or "Your mix".
+- Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Commands are in CLAUDE.md.
 
 ## 8. Visualizer
 
@@ -326,7 +339,9 @@ beatshelf/
 │   └── listening/             # comparison pages the recipes were chosen from
 ├── index.html
 ├── audition.html              # listening page (development only)
-├── vite.config.ts
+├── vite.config.ts             # also the installed app's name, colors and icons
+├── wrangler.jsonc             # hosting
+├── public/                    # icons
 └── src/
     ├── main.tsx
     ├── App.tsx
@@ -352,7 +367,8 @@ beatshelf/
     │   └── analysis.ts        # peak, loudness, energy by frequency (tested)
     ├── state/
     │   ├── mix.ts             # MixState types, layer names, defaults, changes, sanitizing (tested)
-    │   ├── presets.ts
+    │   ├── presets.ts         # (tested)
+    │   ├── savedMix.ts        # the last mix, kept on the device (tested)
     │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
@@ -374,6 +390,10 @@ beatshelf/
         ├── TransportBar.tsx
         ├── ShareButton.tsx
         ├── PresetPicker.tsx
+        ├── SleepTimer.tsx
+        ├── ChoiceChips.tsx    # a row of choices: pad, sleep timer, themes
+        ├── useShortcuts.ts
+        ├── shortcuts.ts       # which key does what (tested)
         └── ThemePicker.tsx
 ```
 
@@ -386,4 +406,4 @@ Finish each one before starting the next.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.
-- **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, PWA. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
+- **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, remembering the last mix, PWA, hosting. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
