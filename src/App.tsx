@@ -7,6 +7,7 @@ import { SleepTimer } from './components/SleepTimer.tsx';
 import { SpatialPad } from './components/SpatialPad.tsx';
 import { ThemePicker } from './components/ThemePicker.tsx';
 import { TransportBar } from './components/TransportBar.tsx';
+import { useShortcuts } from './components/useShortcuts.ts';
 import { showOnLockScreen } from './state/mediaSession.ts';
 import { matchingPreset } from './state/presets.ts';
 import type { LoadedMix } from './state/urlState.ts';
@@ -40,6 +41,9 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
     }
   }
 
+  const toggleMute = () => engine.setMasterMuted(!masterMuted);
+  useShortcuts({ togglePlay: () => void togglePlay(), toggleMute });
+
   return (
     // Only the mixer area scrolls. If the page did, phone browsers would slide their toolbar in and
     // out, and the transport bar would jump.
@@ -72,7 +76,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
           muted={masterMuted}
           onTogglePlay={() => void togglePlay()}
           onVolumeChange={setMasterVolume}
-          onToggleMute={() => engine.setMasterMuted(!masterMuted)}
+          onToggleMute={toggleMute}
         />
       </div>
       {/* The space kept on both sides for a scrollbar lines the panels up with the bar. */}
