@@ -6,6 +6,8 @@ const BOOST = 4;
 
 export interface MasterChain {
   readonly input: AudioNode;
+  /** What the speakers get, for the visualizer to observe. */
+  readonly output: AudioNode;
   setLevel(volume: number, muted: boolean): void;
   /** Fades the whole mix to 0 (silent) or 1. */
   fadeTo(target: 0 | 1): void;
@@ -32,6 +34,7 @@ export function createMasterChain(
 
   return {
     input: master,
+    output: limiter,
     setLevel: (volume, muted) => glide(ctx, master.gain, level(volume, muted)),
     fadeTo: (target) => glide(ctx, fade.gain, target),
   };

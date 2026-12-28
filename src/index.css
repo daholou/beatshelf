@@ -10,6 +10,11 @@
   --color-accent: #a9d18e;
 }
 
+/* Only used by the canvas, so Tailwind would leave it out without `static`. */
+@theme static {
+  --color-ember: #ffb26b;
+}
+
 :root {
   color-scheme: dark;
   background: var(--color-night);
