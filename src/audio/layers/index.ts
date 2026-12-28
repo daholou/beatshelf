@@ -1,4 +1,4 @@
-import type { LayerId } from '../../state/mix.ts';
+import { LAYER_NAMES, type LayerId } from '../../state/mix.ts';
 import type { Random } from '../random.ts';
 import type { LayerFactory, LayerGenerator, SharedBuffers } from '../types.ts';
 import { createBrown } from './brown.ts';
@@ -17,11 +17,11 @@ export interface LayerDefinition {
 
 /** Trims balanced by ear on the listening page (2026-12-26). Campfire's peaks leave little room above 1.3. */
 export const LAYERS: readonly LayerDefinition[] = [
-  { id: 'rain', name: 'Soft Rain', trim: 0.8, create: createRain },
-  { id: 'brown', name: 'Deep Rumble', trim: 0.365, create: createBrown },
-  { id: 'wind', name: 'Night Wind', trim: 0.692, create: createWind },
-  { id: 'crackle', name: 'Campfire', trim: 1.3, create: createCrackle },
-  { id: 'drone', name: 'Warm Drone', trim: 0.191, create: createDrone },
+  { id: 'rain', name: LAYER_NAMES.rain, trim: 0.8, create: createRain },
+  { id: 'brown', name: LAYER_NAMES.brown, trim: 0.365, create: createBrown },
+  { id: 'wind', name: LAYER_NAMES.wind, trim: 0.692, create: createWind },
+  { id: 'crackle', name: LAYER_NAMES.crackle, trim: 1.3, create: createCrackle },
+  { id: 'drone', name: LAYER_NAMES.drone, trim: 0.191, create: createDrone },
 ];
 
 /** Builds a layer and adds its trim as the last stage. */

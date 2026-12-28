@@ -14,6 +14,6 @@ connectMediaSession(engine);
 
 createRoot(root).render(
   <StrictMode>
-    <App engine={engine} />
+    <App engine={engine} initialMix={DEFAULT_MIX} />
   </StrictMode>,
 );

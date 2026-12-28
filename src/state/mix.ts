@@ -1,6 +1,14 @@
 export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone'] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
+export const LAYER_NAMES: Record<LayerId, string> = {
+  rain: 'Soft Rain',
+  brown: 'Deep Rumble',
+  wind: 'Night Wind',
+  crackle: 'Campfire',
+  drone: 'Warm Drone',
+};
+
 export type ThemeId = 'midnight' | 'ember' | 'moss';
 
 export interface LayerState {
@@ -39,5 +47,17 @@ export function createMix(
       depth: 0.7,
       muted: false,
     })),
+  };
+}
+
+/** A copy of the mix with one layer changed. The other layers keep their identity. */
+export function changeLayer(
+  mix: MixState,
+  id: LayerId,
+  change: Partial<Omit<LayerState, 'id'>>,
+): MixState {
+  return {
+    ...mix,
+    layers: mix.layers.map((layer) => (layer.id === id ? { ...layer, ...change } : layer)),
   };
 }
