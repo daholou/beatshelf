@@ -267,7 +267,7 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 
 ## 7. Interface
 
-- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each.
+- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each. Headings use Poppins and all other text uses Inter; both ship with the app.
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
 - **Sliders** (volumes, and pan and depth under the pad): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.

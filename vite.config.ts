@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       // A new version waits until the app is closed. Reloading by itself would cut the sound.
       registerType: 'prompt',
-      workbox: { globPatterns: ['**/*.{html,js,css,svg,png}'] },
+      workbox: { globPatterns: ['**/*.{html,js,css,svg,png,woff2}'] },
       manifest: {
         id: '/',
         name: 'BeatShelf',
