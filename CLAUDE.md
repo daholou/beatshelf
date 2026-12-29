@@ -35,6 +35,7 @@ Available once milestone 0 is done:
 - `npm run build`: type-check and build for production
 - `npm run test`: run the unit tests once
 - `npm run lint`: run Oxlint
+
 Before calling a change done, run build, test and lint.
 
 **Publishing is automatic:** Cloudflare builds and publishes `main` each time it changes, so merging a pull request makes it public. Never run `npx wrangler deploy` by hand, and never publish a feature branch.
