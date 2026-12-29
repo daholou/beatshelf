@@ -34,14 +34,14 @@
   }
 }
 
-/* The Moss theme. The others are below. */
+/* The Midnight theme, the default. The others are below. */
 @theme {
-  --color-night: #0b1410;
-  --color-panel: #1a2a22;
-  --color-line: #6f8a7b;
-  --color-ink: #e9f2ec;
-  --color-dim: #9db3a7;
-  --color-accent: #a9d18e;
+  --color-night: #0a0f1c;
+  --color-panel: #18213a;
+  --color-line: #7485ae;
+  --color-ink: #e8edf8;
+  --color-dim: #a1aeca;
+  --color-accent: #9dbcf0;
 }
 
 /* Only used by the canvas, so Tailwind would leave it out without `static`. */
@@ -50,13 +50,13 @@
 }
 
 /* The app sets data-theme. --dot-* are the accents, for the theme picker. */
-:root:has([data-theme='midnight']) {
-  --color-night: #0a0f1c;
-  --color-panel: #18213a;
-  --color-line: #7485ae;
-  --color-ink: #e8edf8;
-  --color-dim: #a1aeca;
-  --color-accent: #9dbcf0;
+:root:has([data-theme='moss']) {
+  --color-night: #0b1410;
+  --color-panel: #1a2a22;
+  --color-line: #6f8a7b;
+  --color-ink: #e9f2ec;
+  --color-dim: #9db3a7;
+  --color-accent: #a9d18e;
 }
 
 :root:has([data-theme='ember']) {

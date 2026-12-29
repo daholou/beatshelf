@@ -13,7 +13,7 @@ test('the default mix is Library Rain', () => {
     ['rain', 0.6],
     ['brown', 0.25],
   ]);
-  expect(DEFAULT_MIX).toMatchObject({ v: 1, masterVolume: 0.8, theme: 'moss' });
+  expect(DEFAULT_MIX).toMatchObject({ v: 1, masterVolume: 0.8, theme: 'midnight' });
 });
 
 test('every layer in the mix has a recipe', () => {

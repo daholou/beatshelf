@@ -259,7 +259,7 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
-| Library Rain **(default)** | `moss` | `rain 0.6`, `brown 0.25` |
+| Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.25` |
 | Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25` |
 | Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
 
