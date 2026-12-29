@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { LAYERS } from '../audio/layers/index.ts';
-import { changeLayer, LAYER_IDS, sanitizeMix } from './mix.ts';
+import { changeLayer, isSilent, LAYER_IDS, sanitizeMix } from './mix.ts';
 import { DEFAULT_MIX } from './presets.ts';
 
 test('the default mix has every layer, in order', () => {
@@ -37,6 +37,14 @@ test('muting keeps the volume, and a new volume keeps the mute', () => {
     volume: 0.3,
     muted: true,
   });
+});
+
+test('a layer is silent at volume 0 or when muted, but not when only quiet or far', () => {
+  const [rain] = DEFAULT_MIX.layers;
+  expect(isSilent(rain)).toBe(false);
+  expect(isSilent({ ...rain, volume: 0.01, depth: 0 })).toBe(false);
+  expect(isSilent({ ...rain, volume: 0 })).toBe(true);
+  expect(isSilent({ ...rain, muted: true })).toBe(true);
 });
 
 const layer = (id: string, change = {}) => ({ id, volume: 0.5, pan: 0.2, depth: 0.3, muted: true, ...change });

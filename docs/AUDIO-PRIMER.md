@@ -44,7 +44,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
-- *Here:* it decides how wide each visualizer bin is.
+- *Here:* 48 kHz for the noises. The slow movement curves need far fewer.
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
@@ -198,19 +198,6 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
 - *Hear:* the repetition of a short loop is harder to notice.
 - *Here:* the noise and the rain taps.
-
-## Visualizer
-
-**Analyser, FFT**
-- *Like:* a histogram of the sound at this instant: how much energy there is at each frequency.
-- *Here:* it drives the glow. It only observes and never changes the sound.
-
-**Bin, `fftSize`**
-- *Like:* the histogram's buckets. A larger `fftSize` gives narrower, more detailed buckets, but reacts a little more slowly.
-
-**`smoothingTimeConstant`**
-- *Like:* a moving average over successive histograms.
-- *See:* the glow moves gently instead of flickering.
 
 ## Phone terms
 

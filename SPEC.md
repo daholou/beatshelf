@@ -30,7 +30,6 @@ BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The 
  Fade GainNode            ← play/pause fade, sleep fade
       ▼
  DynamicsCompressorNode   ← safety limiter
-      ├──► AnalyserNode   → visualizer (read only)
       ▼
  AudioContext.destination
 ```
@@ -38,7 +37,7 @@ BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The 
 - **Generators only make sound.** Volume, mute, pan and depth belong to the channel strip, which is the same code for every layer.
 - **Master and Fade are separate nodes** so a fade never fights with the volume slider.
 - Pausing cancels the sleep timer, so the Fade node only ever has one job at a time.
-- All generators run while the app is playing, even at volume 0.
+- Only layers that can be heard are generated, to spare the battery. A generator is created when its layer's volume rises above 0 or it is unmuted, and removed after 5 s at volume 0 or muted. The channel strip stays, so its fade hides both. The generator starts again at a random point.
 
 The master gain includes a fixed boost of 3.6 *(tune)*. Layers leave headroom for sudden peaks such as crackles, and the boost brings the mix back to a normal level.
 
@@ -88,7 +87,6 @@ export interface AudioEngine {
   setMasterMuted(muted: boolean): void;
   startSleepTimer(minutes: number): void; // only works while playing; replaces a running timer
   cancelSleepTimer(): void;
-  getAnalyserData(): AnalyserData; // { bins: Uint8Array; binHz: number }. Same array reused each call
   getStatus(): EngineStatus;       // stable reference until something changes
   subscribe(listener: () => void): () => void;
   dispose(): void;
@@ -278,14 +276,14 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 
 ## 7. Interface
 
-- **Look:** dark, glass-like panels, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each. Headings use Poppins and all other text uses Inter; both ship with the app.
+- **Look:** dark panels over a still gradient, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each. Headings use Poppins and all other text uses Inter; both ship with the app.
 - **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
 - **Sliders** (volumes, and pan and depth under the pad): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
 - **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent and muted layers are dimmed.
 - **Choosing a layer:** all layers start at the same place, so their handles overlap. The layer names under the pad choose one, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the pad scrolls.
-- **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer.
+- **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer. It also shows whether the sounds are playing (section 8).
 - **Share button:** at the top, beside the title. In the transport bar it would leave too little room for the master volume on a small phone.
 - **Sleep timer:** under the presets, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
@@ -298,17 +296,14 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - The lock screen shows the preset's name, or "Your mix".
 - Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Publishing is described in CLAUDE.md.
 
-## 8. Visualizer
+## 8. Playing cue
 
-- One full-screen `<canvas>` behind the panels, with `pointer-events: none` and `devicePixelRatio` capped at 2.
-- Analyser: `fftSize = 2048`, `smoothingTimeConstant = 0.8`. At 48 kHz each bin covers about 23 Hz, enough to see detail in the bass.
-- The analyser hears the whole mix, not single layers. So:
-  - **Glow** follows the measured energy between 20 and 250 Hz: dark at −60 dB, brightest at −22 dB *(tune)*. It takes about half a second to follow, so it never flashes.
-  - **Rain streaks** scale with the `rain` volume, and **embers** with the `crackle` volume (0 when muted). Both also scale with the master volume, and disappear with master mute, so nothing falls in silence.
-- Colors come from the theme: glow from `accent`, streaks from `ink`, embers from `ember`.
-- At most 30 frames per second, to spare phones.
-- The animation loop stops when audio is paused, after a fade of 0.5 s, or at once when the page is hidden.
-- With `prefers-reduced-motion`, draw a still themed background and run no loop.
+The transport bar, always visible, shows whether the sounds are playing. The words and icons say it too, so it never depends on color alone.
+
+- **Playing:** the button is filled with `accent` and shows a pause icon. Above it, "Playing" in `accent`, then the preset's name, or "Your mix".
+- **Paused:** the button is an outline with a play icon, and the text says "Paused" in `dim`.
+
+Nothing moves continuously and nothing is drawn per frame: the app runs for hours, often on a phone.
 
 ## 9. Phones and lock screens
 
@@ -389,11 +384,6 @@ beatshelf/
     │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
-    ├── visualizer/
-    │   ├── AmbientCanvas.tsx  # the canvas element
-    │   ├── ambient.ts         # the animation loop and the drawing
-    │   ├── particles.ts       # where streaks and embers are (tested)
-    │   └── bands.ts           # energy between two frequencies (tested)
     └── components/
         ├── MixerPanel.tsx
         ├── Slider.tsx         # shared by the mixer, the transport bar and the pad
@@ -422,6 +412,6 @@ Finish each one before starting the next.
 - **1. Sound.** Engine, five layers, `MixState` and the default preset, on a bare page with a play button. Then the listening page, and only after that the trims. *Done when* mapping tests and listening-page checks pass, the scheduled campfire has been approved by ear, play/pause has no clicks, trims are set, the 30-minute test in the primer is done, and the Android phone test in section 9 is recorded.
 - **2. Mixer.** Transport bar (play/pause, master volume and mute) and per-layer volume and mute. *Done when* it is fully usable by keyboard.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
-- **4. Visualizer.** *Done when* it stops on pause, on a hidden tab, and with reduced motion.
+- **4. Visualizer.** Built, then removed on 2026-12-29 to save power: the app is for listening. The playing cue in section 8 replaces it.
 - **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, remembering the last mix, PWA, hosting. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
 - **6. More sounds.** One at a time, starting with Ocean Waves and its preset, Night Shore. *Done when* its recipe, trim and preset have been approved by ear, the listening-page checks pass with several random seeds, and the phone test in section 9 is repeated.

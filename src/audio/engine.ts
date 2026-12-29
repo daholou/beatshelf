@@ -1,11 +1,10 @@
-import type { LayerState, MixState } from '../state/mix.ts';
+import { isSilent, type LayerState, type MixState } from '../state/mix.ts';
 import { createSharedBuffers } from './buffers.ts';
 import { createChannelStrip } from './channelStrip.ts';
-import { createLayer, LAYERS } from './layers/index.ts';
+import { createLayer, LAYERS, type LayerDefinition } from './layers/index.ts';
 import { createMediaElement, type MediaElement } from './mediaElement.ts';
 import { createMasterChain, type MasterChain } from './master.ts';
 import type {
-  AnalyserData,
   AudioEngine,
   ChannelStrip,
   EngineStatus,
@@ -15,15 +14,22 @@ import type {
 
 const SUSPEND_AFTER_MS = 300;
 const SLEEP_FADE_SEC = 30;
-const NO_SOUND_YET: AnalyserData = { bins: new Uint8Array(0), binHz: 0 };
+/** Long enough that moving a slider or toggling mute doesn't restart the sound each time. */
+const STOP_SILENT_AFTER_MS = 5000;
 
 interface Graph {
   ctx: AudioContext;
   master: MasterChain;
-  strips: Map<string, ChannelStrip>;
-  layers: LayerGenerator[];
-  analyser: AnalyserNode;
-  analysis: AnalyserData;
+  layers: Map<string, Layer>;
+}
+
+interface Layer {
+  definition: LayerDefinition;
+  strip: ChannelStrip;
+  /** Only exists while the layer can be heard, to spare the battery. */
+  generator?: LayerGenerator;
+  /** Set while a silent layer waits to be stopped. */
+  stopTimer?: ReturnType<typeof setTimeout>;
 }
 
 /** Tells phones this is media playback, where the browser supports it (iOS Safari). */
@@ -75,29 +81,45 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       muted: status.masterMuted,
       fade: 0,
     });
-    const strips = new Map<string, ChannelStrip>();
-    const layers = LAYERS.map((definition) => {
+    const layers = new Map<string, Layer>();
+    for (const definition of LAYERS) {
       const state = mix.layers.find(({ id }) => id === definition.id);
       if (!state) throw new Error(`Missing layer in the mix: ${definition.id}`);
-      const layer = createLayer(definition, ctx, sounds, Math.random);
-      const strip = createChannelStrip(ctx, state);
-      layer.output.connect(strip.input);
-      strip.output.connect(master.input);
-      strips.set(definition.id, strip);
-      layer.start(ctx.currentTime);
-      return layer;
-    });
-    const analyser = new AnalyserNode(ctx, { fftSize: 2048, smoothingTimeConstant: 0.8 });
-    master.output.connect(analyser);
-    const analysis = {
-      bins: new Uint8Array(analyser.frequencyBinCount),
-      binHz: ctx.sampleRate / analyser.fftSize,
-    };
+      const layer: Layer = { definition, strip: createChannelStrip(ctx, state) };
+      layer.strip.output.connect(master.input);
+      layers.set(definition.id, layer);
+      if (!isSilent(state)) startLayer(layer, ctx, sounds);
+    }
     ctx.onstatechange = () => handleStateChange(ctx, master);
-    return { ctx, master, strips, layers, analyser, analysis };
+    return { ctx, master, layers };
   }
 
-  function applyLayer(strip: ChannelStrip, before: LayerState | undefined, after: LayerState) {
+  function startLayer(layer: Layer, ctx: AudioContext, sounds: SharedBuffers) {
+    const generator = createLayer(layer.definition, ctx, sounds, Math.random);
+    generator.output.connect(layer.strip.input);
+    generator.start(ctx.currentTime);
+    layer.generator = generator;
+  }
+
+  function stopLayer(layer: Layer, ctx: AudioContext) {
+    layer.stopTimer = undefined;
+    layer.generator?.stop(ctx.currentTime);
+    layer.generator?.dispose();
+    layer.generator = undefined;
+  }
+
+  /** Generates only what can be heard. The channel strip does the fading, so neither change clicks. */
+  function startOrStop(layer: Layer, silent: boolean, ctx: AudioContext) {
+    if (!silent) {
+      clearTimeout(layer.stopTimer);
+      layer.stopTimer = undefined;
+      if (!layer.generator) startLayer(layer, ctx, (buffers ??= createSharedBuffers(Math.random)));
+    } else if (layer.generator && layer.stopTimer === undefined) {
+      layer.stopTimer = setTimeout(() => stopLayer(layer, ctx), STOP_SILENT_AFTER_MS);
+    }
+  }
+
+  function applyStrip(strip: ChannelStrip, before: LayerState | undefined, after: LayerState) {
     if (before?.volume !== after.volume) strip.setVolume(after.volume);
     if (before?.muted !== after.muted) strip.setMuted(after.muted);
     if (before?.pan !== after.pan) strip.setPan(after.pan);
@@ -180,9 +202,11 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       if (previous.masterVolume !== next.masterVolume) {
         graph.master.setLevel(next.masterVolume, status.masterMuted);
       }
-      for (const layer of next.layers) {
-        const strip = graph.strips.get(layer.id);
-        if (strip) applyLayer(strip, previous.layers.find(({ id }) => id === layer.id), layer);
+      for (const state of next.layers) {
+        const layer = graph.layers.get(state.id);
+        if (!layer) continue;
+        startOrStop(layer, isSilent(state), graph.ctx);
+        applyStrip(layer.strip, previous.layers.find(({ id }) => id === state.id), state);
       }
     },
     setMasterMuted(masterMuted) {
@@ -195,11 +219,6 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       dropSleepTimer(graph.master);
       graph.master.fadeTo(1);
       setStatus({ sleepRemainingSec: null });
-    },
-    getAnalyserData() {
-      if (!graph) return NO_SOUND_YET;
-      graph.analyser.getByteFrequencyData(graph.analysis.bins);
-      return graph.analysis;
     },
     getStatus: () => status,
     subscribe(listener) {
@@ -216,7 +235,10 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       media = undefined;
       if (!graph) return;
       graph.ctx.onstatechange = null;
-      for (const layer of graph.layers) layer.dispose();
+      for (const layer of graph.layers.values()) {
+        clearTimeout(layer.stopTimer);
+        stopLayer(layer, graph.ctx);
+      }
       void graph.ctx.close();
       graph = undefined;
     },

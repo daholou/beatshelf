@@ -12,8 +12,6 @@ import { showOnLockScreen } from './state/mediaSession.ts';
 import { matchingPreset } from './state/presets.ts';
 import type { LoadedMix } from './state/urlState.ts';
 import { useMix } from './state/useMix.ts';
-import { AmbientCanvas } from './visualizer/AmbientCanvas.tsx';
-import { layerLevel } from './visualizer/particles.ts';
 
 export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedMix }) {
   const { playing, masterMuted, sleepRemainingSec } = useSyncExternalStore(
@@ -49,14 +47,8 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
     // out, and the transport bar would jump.
     <main
       data-theme={mix.theme}
-      className="relative isolate flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink"
+      className="flex h-dvh flex-col bg-linear-to-b from-panel to-night text-ink"
     >
-      <AmbientCanvas
-        engine={engine}
-        theme={mix.theme}
-        rain={layerLevel(mix, 'rain', masterMuted)}
-        embers={layerLevel(mix, 'crackle', masterMuted)}
-      />
       {/* First in keyboard order, so Play is one Tab away, but shown at the bottom. */}
       <div className="order-last mx-auto grid w-full max-w-2xl gap-2 px-4 pt-2 pb-4">
         {damagedLink && (
@@ -71,6 +63,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
         )}
         <TransportBar
           playing={playing}
+          title={title}
           sleepRemainingSec={sleepRemainingSec}
           volume={mix.masterVolume}
           muted={masterMuted}

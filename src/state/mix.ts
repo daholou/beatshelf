@@ -60,6 +60,11 @@ export function createMix(
   };
 }
 
+/** Nothing of this layer can be heard, so the engine doesn't generate it. */
+export function isSilent({ volume, muted }: LayerState): boolean {
+  return volume === 0 || muted;
+}
+
 /** A copy of the mix with one layer changed. The other layers keep their identity. */
 export function changeLayer(
   mix: MixState,

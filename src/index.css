@@ -44,11 +44,6 @@
   --color-accent: #9dbcf0;
 }
 
-/* Only used by the canvas, so Tailwind would leave it out without `static`. */
-@theme static {
-  --color-ember: #ffb26b;
-}
-
 /* The app sets data-theme. --dot-* are the accents, for the theme picker. */
 :root:has([data-theme='moss']) {
   --color-night: #0b1410;
@@ -86,7 +81,6 @@
 @utility panel {
   border: 1px solid rgb(255 255 255 / 0.12);
   background: color-mix(in srgb, var(--color-panel) 80%, transparent);
-  backdrop-filter: blur(16px);
 }
 
 /* A native range input: only its look is replaced. --value is 0..1, and the text color fills the track,

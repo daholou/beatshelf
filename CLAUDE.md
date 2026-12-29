@@ -23,7 +23,6 @@ When something sounds wrong, run the listening page checks first (SPEC.md sectio
 - React 19, Vite, TypeScript (strict)
 - Tailwind CSS
 - Native Web Audio API: no audio libraries, no audio files
-- Native 2D canvas
 - `vite-plugin-pwa`
 - Vitest, Oxlint
 
@@ -44,7 +43,7 @@ Before calling a change done, run build, test and lint.
 
 1. **Audio stays in `src/audio/`.** React never creates or touches an `AudioContext` or `AudioNode`. It only uses the `AudioEngine` interface. The one exception is the development-only listening page, whose audio code stays in the non-React files of `src/audition/`.
 2. **Generators only make sound.** Volume, mute, pan and depth belong to the channel strip.
-3. **No per-frame data in React state.** The canvas calls `engine.getAnalyserData()` inside its own animation loop.
+3. **Spare the battery.** The app plays for hours. Nothing animates continuously, and only layers that can be heard are generated.
 4. **No clicks.** Once a node is running, never assign an `AudioParam`'s `.value`. Use the smoothing methods in SPEC.md section 5. Setting initial values before a node starts is fine.
 5. **User gesture first.** Create or resume the `AudioContext` only inside a click, pointer or key handler.
 6. **Time sound on the audio clock.** Schedule with `ctx.currentTime`. JavaScript timers may only queue upcoming sound or do non-audible work.
@@ -55,6 +54,6 @@ Before calling a change done, run build, test and lint.
 ## Conventions
 
 - Named exports only, except where a tool requires a default export (such as `vite.config.ts`).
-- Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, buffer generation, frequency bands.
+- Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, buffer generation.
 - Don't unit-test the audio graph with mocks. Use the listening page: its checks for the math, the maintainer's ears for the sound.
 - Work through the milestones in SPEC.md in order, without building ahead.
