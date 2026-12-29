@@ -285,7 +285,7 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - `vite-plugin-pwa` stores the whole app on the device, so it opens and plays without a network.
 - A new version waits until the app is closed and opened again. Reloading by itself would cut the sound.
 - The lock screen shows the preset's name, or "Your mix".
-- Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Commands are in CLAUDE.md.
+- Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Publishing is described in CLAUDE.md.
 
 ## 8. Visualizer
 
