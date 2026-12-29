@@ -1,4 +1,21 @@
-import { createMix } from './mix.ts';
+import { createMix, type MixState } from './mix.ts';
+
+export interface Preset {
+  name: string;
+  mix: MixState;
+}
 
 /** Library Rain, the default preset. */
 export const DEFAULT_MIX = createMix('moss', { rain: 0.6, brown: 0.25 });
+
+export const PRESETS: readonly Preset[] = [
+  { name: 'Library Rain', mix: DEFAULT_MIX },
+  { name: 'Midnight Train', mix: createMix('midnight', { brown: 0.6, wind: 0.2, drone: 0.25 }) },
+  { name: 'Campfire', mix: createMix('ember', { crackle: 0.7, wind: 0.2, brown: 0.15 }) },
+];
+
+/** The preset that sounds exactly like this mix. The theme doesn't matter: it makes no sound. */
+export function matchingPreset(mix: MixState): Preset | undefined {
+  const sound = ({ masterVolume, layers }: MixState) => JSON.stringify([masterVolume, layers]);
+  return PRESETS.find((preset) => sound(preset.mix) === sound(mix));
+}

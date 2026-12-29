@@ -39,6 +39,8 @@ export interface ChannelStrip {
 export interface EngineStatus {
   playing: boolean;
   masterMuted: boolean;
+  /** Seconds until the sleep timer pauses the sound, updated once per second. null without a timer. */
+  sleepRemainingSec: number | null;
 }
 
 export interface AnalyserData {
@@ -55,6 +57,10 @@ export interface AudioEngine {
   /** Safe to call before the first play(). */
   applyMix(mix: MixState): void;
   setMasterMuted(muted: boolean): void;
+  /** Fades out and pauses after this many minutes. Replaces a running timer. Only works while playing. */
+  startSleepTimer(minutes: number): void;
+  /** Also brings the sound back if it was already fading. */
+  cancelSleepTimer(): void;
   /** The whole mix at this instant, as sent to the speakers. Reuses the same array each call. */
   getAnalyserData(): AnalyserData;
   /** Returns the same object until something changes. */

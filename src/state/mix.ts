@@ -11,8 +11,13 @@ export const LAYER_NAMES: Record<LayerId, string> = {
   drone: 'Warm Drone',
 };
 
-const THEME_IDS = ['midnight', 'ember', 'moss'] as const;
+export const THEME_IDS = ['midnight', 'ember', 'moss'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
+export const THEME_NAMES: Record<ThemeId, string> = {
+  midnight: 'Midnight',
+  ember: 'Ember',
+  moss: 'Moss',
+};
 
 export interface LayerState {
   id: LayerId;

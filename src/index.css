@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* The Moss theme. */
+/* The Moss theme. The others are below. */
 @theme {
   --color-night: #0b1410;
   --color-panel: #1a2a22;
@@ -15,7 +15,29 @@
   --color-ember: #ffb26b;
 }
 
+/* The app sets data-theme. --dot-* are the accents, for the theme picker. */
+:root:has([data-theme='midnight']) {
+  --color-night: #0a0f1c;
+  --color-panel: #18213a;
+  --color-line: #7485ae;
+  --color-ink: #e8edf8;
+  --color-dim: #a1aeca;
+  --color-accent: #9dbcf0;
+}
+
+:root:has([data-theme='ember']) {
+  --color-night: #17100b;
+  --color-panel: #2e2019;
+  --color-line: #a08071;
+  --color-ink: #f7ece4;
+  --color-dim: #c8afa1;
+  --color-accent: #f0ab72;
+}
+
 :root {
+  --dot-midnight: #9dbcf0;
+  --dot-ember: #f0ab72;
+  --dot-moss: #a9d18e;
   color-scheme: dark;
   background: var(--color-night);
 }

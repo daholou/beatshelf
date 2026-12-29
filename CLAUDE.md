@@ -35,6 +35,7 @@ Available once milestone 0 is done:
 - `npm run build`: type-check and build for production
 - `npm run test`: run the unit tests once
 - `npm run lint`: run Oxlint
+- `npx wrangler deploy`: publish `dist` to Cloudflare, for everyone. Only from an up-to-date `main`, never from a feature branch, and only when the maintainer asks. Build first
 
 Before calling a change done, run build, test and lint.
 
