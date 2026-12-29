@@ -320,6 +320,12 @@ Repeat the test as an installed app in milestone 5. On an iPhone, also check tha
 - Lock-screen controls: they appear, on the lock screen and in the notification shade, with fallback 2 below in place. Pressing one asks for the phone's unlock code first; a podcast site in the same browser does the same, so this comes from the phone.
 - Android 10 shows these controls as a notification, so they stay hidden when the browser's notifications are off. They were off during the test with Web Audio alone, so that test doesn't tell us whether the `<audio>` element is needed. We keep it because Chrome's documentation says it is.
 
+**Android results, 2026-12-29 (installed app, from the published address):**
+
+- Installs, opens and plays in airplane mode: yes.
+- Lock-screen test above (screen locked, another app, controls): passed.
+- Sleep timer: works.
+
 If something fails, try in this order:
 
 1. `navigator.audioSession.type = 'playback'`, where it exists.
