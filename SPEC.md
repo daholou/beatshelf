@@ -255,7 +255,7 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. Volumes are all *(tune)*.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Midnight Train and Campfire were approved by ear on 2026-12-29: don't change them without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
