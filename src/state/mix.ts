@@ -1,6 +1,6 @@
 import { clamp } from '../audio/params.ts';
 
-export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone'] as const;
+export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone', 'ocean'] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
 export const LAYER_NAMES: Record<LayerId, string> = {
@@ -9,6 +9,7 @@ export const LAYER_NAMES: Record<LayerId, string> = {
   wind: 'Night Wind',
   crackle: 'Campfire',
   drone: 'Warm Drone',
+  ocean: 'Ocean Waves',
 };
 
 export const THEME_IDS = ['midnight', 'ember', 'moss'] as const;

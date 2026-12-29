@@ -66,13 +66,14 @@ test('sanitizing clamps numbers, and replaces those that are not finite numbers'
 });
 
 test('sanitizing ignores unknown layers and duplicates, and adds missing layers silently', () => {
-  const layers = sanitizeLayers(null, layer('ocean'), layer('wind'), layer('wind', { volume: 1 }));
+  const layers = sanitizeLayers(null, layer('unknown'), layer('wind'), layer('wind', { volume: 1 }));
   expect(layers?.map(({ id, volume }) => [id, volume])).toEqual([
     ['rain', 0],
     ['brown', 0],
     ['wind', 0.5],
     ['crackle', 0],
     ['drone', 0],
+    ['ocean', 0],
   ]);
 });
 

@@ -17,6 +17,7 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   wind: [80, 2000],
   crackle: [20, 3500],
   drone: [40, 300],
+  ocean: [40, 4000],
 };
 
 export interface CheckResult {

@@ -8,6 +8,7 @@ export interface SharedBuffers {
   gust: AudioBuffer;
   drift: AudioBuffer;
   flicker: AudioBuffer;
+  swell: AudioBuffer;
   snaps: AudioBuffer[];
 }
 

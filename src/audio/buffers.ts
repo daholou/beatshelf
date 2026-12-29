@@ -102,16 +102,14 @@ export function tapLoop(seconds: number, perSecond: number, random: Random): Sam
   return out;
 }
 
-/** Smooth, irregular change between -1 and 1, with a new target every `min`..`max` seconds. */
-export function movementLoop(seconds: number, min: number, max: number, random: Random): Samples {
-  const points = [{ time: 0, value: 0 }];
-  let time = min + random() * (max - min);
-  while (time <= seconds - min) {
-    points.push({ time, value: random() * 2 - 1 });
-    time += min + random() * (max - min);
-  }
-  points.push({ time: seconds, value: 0 });
+interface Point {
+  time: number;
+  value: number;
+}
 
+/** Glides smoothly from point to point. The first is at 0 seconds and the last at the end. */
+function glideThrough(points: readonly Point[]): Samples {
+  const seconds = points[points.length - 1].time;
   const out = new Float32Array(Math.round(seconds * MOVEMENT_RATE));
   let index = 0;
   for (let i = 0; i < out.length; i++) {
@@ -123,6 +121,33 @@ export function movementLoop(seconds: number, min: number, max: number, random: 
     out[i] = from.value + (to.value - from.value) * (0.5 - 0.5 * Math.cos(Math.PI * progress));
   }
   return out;
+}
+
+/** Smooth, irregular change between -1 and 1, with a new target every `min`..`max` seconds. */
+export function movementLoop(seconds: number, min: number, max: number, random: Random): Samples {
+  const points: Point[] = [{ time: 0, value: 0 }];
+  let time = min + random() * (max - min);
+  while (time <= seconds - min) {
+    points.push({ time, value: random() * 2 - 1 });
+    time += min + random() * (max - min);
+  }
+  points.push({ time: seconds, value: 0 });
+  return glideThrough(points);
+}
+
+/** Ocean waves between 0 and 1, one every 7 to 13 seconds. Each rises faster than it falls. */
+export function swellLoop(seconds: number, random: Random): Samples {
+  const points: Point[] = [{ time: 0, value: 0 }];
+  let start = 0;
+  while (start < seconds) {
+    let end = start + 7 + random() * 6;
+    if (seconds - end < 7) end = seconds; // no room for another wave
+    const crest = start + (end - start) * (0.3 + 0.1 * random());
+    points.push({ time: crest, value: 0.45 + 0.55 * random() });
+    points.push({ time: end, value: end === seconds ? 0 : 0.12 * random() });
+    start = end;
+  }
+  return glideThrough(points);
 }
 
 /** One campfire crackle: a tiny burst of noise that rings briefly at a random pitch. */
@@ -163,5 +188,7 @@ export function createSharedBuffers(random: Random): SharedBuffers {
     drift: toBuffer(movementLoop(120, 4, 14, random), MOVEMENT_RATE),
     flicker: toBuffer(movementLoop(60, 0.3, 1.6, random), MOVEMENT_RATE),
     snaps: Array.from({ length: 64 }, () => toBuffer(crackle(random), SAMPLE_RATE)),
+    // Last, so that a seed still gives the same sounds above as before.
+    swell: toBuffer(swellLoop(120, random), MOVEMENT_RATE),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { crackle, movementLoop, noiseLoop, tap, tapLoop, type Samples } from './buffers.ts';
+import { crackle, MOVEMENT_RATE, movementLoop, noiseLoop, swellLoop, tap, tapLoop, type Samples } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const peak = (samples: Samples) => samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
@@ -16,6 +16,7 @@ const loops = {
   brown: noiseLoop('brown', 2, createRandom(2)),
   taps: tapLoop(2, 60, createRandom(5)),
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
+  swell: swellLoop(60, createRandom(6)),
 };
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
@@ -42,6 +43,24 @@ test('the noise blend keeps a steady loudness', () => {
 test('movement stays between -1 and 1 and starts at 0', () => {
   expect(peak(loops.movement)).toBeLessThanOrEqual(1);
   expect(loops.movement[0]).toBe(0);
+});
+
+test('swell stays between 0 and 1, and its waves are well apart', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const samples = swellLoop(120, createRandom(seed));
+    expect(samples.length).toBe(120 * MOVEMENT_RATE);
+    const rises: number[] = [];
+    let valid = true;
+    for (let i = 0; i < samples.length; i++) {
+      if (!(samples[i] >= 0 && samples[i] <= 1)) valid = false;
+      if (samples[i - 1] < 0.3 && samples[i] >= 0.3) rises.push(i);
+    }
+    expect(valid).toBe(true);
+    expect(rises.length).toBeGreaterThanOrEqual(120 / 13 - 1);
+    for (let i = 1; i < rises.length; i++) {
+      expect(rises[i] - rises[i - 1]).toBeGreaterThan(4 * MOVEMENT_RATE);
+    }
+  }
 });
 
 test.each([['crackle', crackle], ['rain tap', tap]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {

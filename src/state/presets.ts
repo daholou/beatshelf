@@ -12,6 +12,7 @@ export const PRESETS: readonly Preset[] = [
   { name: 'Library Rain', mix: DEFAULT_MIX },
   { name: 'Midnight Train', mix: createMix('midnight', { brown: 0.6, wind: 0.2, drone: 0.25 }) },
   { name: 'Campfire', mix: createMix('ember', { crackle: 0.7, wind: 0.2, brown: 0.15 }) },
+  { name: 'Night Shore', mix: createMix('moss', { ocean: 0.65, wind: 0.15, brown: 0.2 }) },
 ];
 
 /** The preset that sounds exactly like this mix. The theme doesn't matter: it makes no sound. */

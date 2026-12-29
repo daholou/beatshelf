@@ -13,6 +13,8 @@ const MIX: MixState = {
     { id: 'wind', volume: 0.2, pan: 1, depth: 1, muted: true },
     { id: 'crackle', volume: 0.7, pan: 0.33, depth: 0.55, muted: false },
     { id: 'drone', volume: 0.08, pan: -1, depth: 0, muted: false },
+    // Newer than the link below, so it is added silently.
+    { id: 'ocean', volume: 0, pan: 0, depth: 0.7, muted: false },
   ],
 };
 
