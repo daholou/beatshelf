@@ -285,7 +285,7 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - `vite-plugin-pwa` stores the whole app on the device, so it opens and plays without a network.
 - A new version waits until the app is closed and opened again. Reloading by itself would cut the sound.
 - The lock screen shows the preset's name, or "Your mix".
-- Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Commands are in CLAUDE.md.
+- Hosting: Cloudflare serves `dist` as static files, set up in `wrangler.jsonc`. Installing needs `https`, which it provides. Publishing is described in CLAUDE.md.
 
 ## 8. Visualizer
 
@@ -319,6 +319,12 @@ Repeat the test as an installed app in milestone 5. On an iPhone, also check tha
 - Sound continues in another app: yes.
 - Lock-screen controls: they appear, on the lock screen and in the notification shade, with fallback 2 below in place. Pressing one asks for the phone's unlock code first; a podcast site in the same browser does the same, so this comes from the phone.
 - Android 10 shows these controls as a notification, so they stay hidden when the browser's notifications are off. They were off during the test with Web Audio alone, so that test doesn't tell us whether the `<audio>` element is needed. We keep it because Chrome's documentation says it is.
+
+**Android results, 2026-12-29 (installed app, from the published address):**
+
+- Installs, opens and plays in airplane mode: yes.
+- Lock-screen test above (screen locked, another app, controls): passed.
+- Sleep timer: works.
 
 If something fails, try in this order:
 
