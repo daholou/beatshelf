@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { crackle, MOVEMENT_RATE, movementLoop, noiseLoop, swellLoop, tap, tapLoop, type Samples } from './buffers.ts';
+import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, movementLoop, noiseLoop, swellLoop, tap, tapLoop, type Samples } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const peak = (samples: Samples) => samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
@@ -11,12 +11,16 @@ const largestStep = (samples: Samples) => {
 };
 const joinStep = (samples: Samples) => Math.abs(samples[0] - samples[samples.length - 1]);
 
+const crickets = chirpLoop(20, createRandom(7));
+
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
   brown: noiseLoop('brown', 2, createRandom(2)),
   taps: tapLoop(2, 60, createRandom(5)),
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
   swell: swellLoop(60, createRandom(6)),
+  chirpsLeft: crickets.left,
+  chirpsRight: crickets.right,
 };
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
@@ -59,6 +63,52 @@ test('swell stays between 0 and 1, and its waves are well apart', () => {
     expect(rises.length).toBeGreaterThanOrEqual(120 / 13 - 1);
     for (let i = 1; i < rises.length; i++) {
       expect(rises[i] - rises[i - 1]).toBeGreaterThan(4 * MOVEMENT_RATE);
+    }
+  }
+});
+
+test('a chirp stays below 1.05, and starts and ends in silence', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const samples = chirp(1, createRandom(seed));
+    expect(samples.every(Number.isFinite)).toBe(true);
+    expect(peak(samples)).toBeGreaterThan(0.85);
+    expect(peak(samples)).toBeLessThan(1.05);
+    expect(Math.abs(samples[0])).toBe(0);
+    expect(samples[samples.length - 1]).toBe(0);
+  }
+});
+
+test('crickets take turns without overlapping, also across the loop join', () => {
+  for (let seed = 0; seed < 5; seed++) {
+    const { left, right } = chirpLoop(120, createRandom(seed));
+    const chirps: { start: number; left: number; right: number }[] = [];
+    let lastSound = -Infinity;
+    for (let i = 0; i < left.length * 2; i++) {
+      const l = Math.abs(left[i % left.length]);
+      const r = Math.abs(right[i % left.length]);
+      if (Math.max(l, r) < 0.2) continue;
+      if (i - lastSound > 0.1 * CHIRP_RATE) chirps.push({ start: i / CHIRP_RATE, left: 0, right: 0 });
+      lastSound = i;
+      const current = chirps[chirps.length - 1];
+      current.left = Math.max(current.left, l);
+      current.right = Math.max(current.right, r);
+    }
+    const gaps = chirps.slice(1).map(({ start }, i) => start - chirps[i].start);
+    expect(Math.min(...gaps)).toBeGreaterThan(0.44);
+    expect(Math.max(...gaps)).toBeLessThan(6);
+
+    // One pass only, without the last turn, which the end of the loop may cut short.
+    const turns: { place: string; chirps: number }[] = [];
+    for (const c of chirps.filter(({ start }) => start < 120)) {
+      const place = c.left > 2 * c.right ? 'left' : c.right > 2 * c.left ? 'right' : 'middle';
+      if (turns.at(-1)?.place !== place) turns.push({ place, chirps: 0 });
+      turns[turns.length - 1].chirps++;
+    }
+    const lengths = turns.slice(0, -1).map((turn) => turn.chirps);
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(10);
+    for (const place of ['left', 'middle', 'right']) {
+      expect(turns.filter((turn) => turn.place === place).length).toBeGreaterThanOrEqual(3);
     }
   }
 });

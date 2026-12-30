@@ -86,3 +86,18 @@ export function energyShare(
   }
   return total === 0 ? 0 : inside / total;
 }
+
+/**
+ * Average level of the moments that can be heard, in blocks of 0.4 s: the idea behind broadcast loudness.
+ * Without it, a sound with long gaps would seem quiet, and be made too loud when matched.
+ */
+export function loudness(samples: Samples, sampleRate: number): number {
+  const size = Math.round(0.4 * sampleRate);
+  const powers: number[] = [];
+  for (let start = 0; start + size <= samples.length; start += size) {
+    powers.push(rms(samples.subarray(start, start + size)) ** 2);
+  }
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / (values.length || 1);
+  const gate = mean(powers) / 10; // 10 dB below the average
+  return Math.sqrt(mean(powers.filter((power) => power >= gate)));
+}

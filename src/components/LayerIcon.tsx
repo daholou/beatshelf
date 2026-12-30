@@ -7,6 +7,7 @@ const PATHS: Record<LayerId, string> = {
   crackle: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 1-3 0-6 2-9Z',
   drone: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
   ocean: 'M2 17c5 0 5-11 12-11 4 0 6 3 6 5-2-1.5-5-1-5 2 0 2.5 3 4 7 4M2 21h20',
+  crickets: 'M4 16c0-2 4-4 8-4h4a3 3 0 0 1 0 6H8c-2 0-4-1-4-2ZM12 12 8 5 3 20M11 18l-1 3m5-3 1 3M18 12c0-4 1-6 4-7',
 };
 
 export function LayerIcon({ id }: { id: LayerId }) {

@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* noise is mono; panning turns it into stereo.
+- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets are stereo from the start, because they sit in different places.
 
 ## Loudness
 
@@ -142,6 +142,11 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
 - *Here:* each campfire crackle. They come in small groups, called *flurries*, as in a real fire.
+
+**Chirp, pulse**
+- *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
+- *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
+- *Here:* the cricket layer.
 
 **Movement (`gust`, `drift`, `flicker`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.

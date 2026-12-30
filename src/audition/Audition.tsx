@@ -11,6 +11,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   crackle: 'Soft crackles over a low fire, with no pattern that comes back.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
   ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
+  crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',
 };
 
 const card = 'rounded-xl border border-slate-700 bg-slate-900 p-5';

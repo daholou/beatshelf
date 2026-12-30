@@ -2,7 +2,7 @@ import { gainFromVolume } from './params.ts';
 import { glide } from './smoothing.ts';
 
 /** Layers leave headroom for sudden peaks such as crackles. This brings the mix to a normal level. */
-const BOOST = 3.6;
+const BOOST = 3.4;
 
 /** The planned fade is a chain of short glides, this far apart. */
 const FADE_STEP_SEC = 0.25;
@@ -29,7 +29,7 @@ export function createMasterChain(
   const master = new GainNode(ctx, { gain: level(initial.volume, initial.muted) });
   const fade = new GainNode(ctx, { gain: initial.fade });
   const limiter = new DynamicsCompressorNode(ctx, {
-    threshold: -16,
+    threshold: -17,
     knee: 6,
     ratio: 20,
     attack: 0.001,
