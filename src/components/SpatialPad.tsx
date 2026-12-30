@@ -1,73 +1,62 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, type PointerEvent } from 'react';
+import { panFromX } from '../audio/params.ts';
 import { isSilent, LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
-import { ChoiceChips } from './ChoiceChips.tsx';
+import { sceneFor } from '../state/scene.ts';
 import { depthText, panText } from './format.ts';
 import { LayerIcon } from './LayerIcon.tsx';
-import { padPosition, placeAfterDrag, type Place } from './padDrag.ts';
+import { fanOut, handleSize, padPosition, placeAfterDrag, type Place } from './padDrag.ts';
+import { SceneArt } from './SceneArt.tsx';
 import { Slider } from './Slider.tsx';
 
 const DRAG_AFTER_PX = 4;
 
 interface Props {
   layers: LayerState[];
+  chosenId: LayerId;
+  onChoose: (id: LayerId) => void;
   onChange: (id: LayerId, change: Partial<Place>) => void;
 }
 
-export function SpatialPad({ layers, onChange }: Props) {
-  const [chosenId, setChosenId] = useState<LayerId>(
-    () => (layers.find((layer) => !isSilent(layer)) ?? layers[0]).id,
-  );
+/** A still scene with the sounds in it: far on the horizon, near at the bottom. */
+export function SpatialPad({ layers, chosenId, onChoose, onChange }: Props) {
   const chosen = layers.find(({ id }) => id === chosenId) ?? layers[0];
   const name = LAYER_NAMES[chosen.id];
+  const shown = layers.filter((layer) => !isSilent(layer) || layer === chosen);
+  const fan = fanOut(shown);
 
   return (
-    <section aria-labelledby="pad" className="panel rounded-3xl p-4 sm:p-6">
-      <h2 id="pad" className="text-lg font-medium">
-        Placement
-      </h2>
-      {/* For pointers only: the choices and sliders below do the same by keyboard. */}
+    <section aria-labelledby="pad">
+      {/* For pointers only: the shelf and the sliders below do the same by keyboard. */}
       <div
         aria-hidden="true"
-        className="relative mx-auto mt-3 aspect-square w-full max-w-md rounded-2xl border border-line bg-night/60 text-sm text-dim select-none"
+        className="relative aspect-square overflow-hidden rounded-[1.125rem] bg-sky text-sm select-none sm:aspect-6/5"
       >
-        <div className="absolute inset-x-0 top-1/2 border-t border-white/10" />
-        <div className="absolute inset-y-0 left-1/2 border-l border-white/10" />
-        <span className="absolute top-2 left-1/2 -translate-x-1/2">Near</span>
-        <span className="absolute bottom-2 left-1/2 -translate-x-1/2">Far</span>
-        <span className="absolute top-1/2 left-3 -translate-y-1/2">Left</span>
-        <span className="absolute top-1/2 right-3 -translate-y-1/2">Right</span>
-        {/* Inset by half a handle, so handles stay inside the pad. */}
-        <div className="absolute inset-[1.375rem]">
-          {layers.map((layer) => (
+        <SceneArt scene={sceneFor(layers)} />
+        <span className="scene-label top-1/4 left-1/2 -translate-x-1/2">Far</span>
+        <span className="scene-label bottom-2.5 left-1/2 -translate-x-1/2">Near</span>
+        <span className="scene-label top-[58%] left-2.5">Left</span>
+        <span className="scene-label top-[58%] right-2.5">Right</span>
+        {/* The ground, from the horizon down. Inset, so that handles stay inside the scene. */}
+        <div className="absolute inset-x-8.5 top-[31%] bottom-[12%]">
+          {shown.map((layer, i) => (
             <Handle
               key={layer.id}
               layer={layer}
-              chosen={layer.id === chosen.id}
-              onChoose={() => setChosenId(layer.id)}
+              {...fan[i]}
+              chosen={layer === chosen}
+              onChoose={() => onChoose(layer.id)}
               onMove={(place) => onChange(layer.id, place)}
             />
           ))}
         </div>
       </div>
 
-      <div className="mt-4">
-        <ChoiceChips
-          legend="Sound to place"
-          name="sound-to-place"
-          choices={layers.map((layer) => ({
-            id: layer.id,
-            label: LAYER_NAMES[layer.id],
-            icon: <LayerIcon id={layer.id} />,
-            dimmed: isSilent(layer),
-          }))}
-          chosen={chosen.id}
-          onChoose={setChosenId}
-        />
-      </div>
-
-      <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <h2 id="pad" className="mt-4 text-xl">
+        Place {name}
+      </h2>
+      <div className="mt-1.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
         <div>
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between">
             <span>Left / right</span>
             <span className="tabular-nums">{panText(chosen.pan)}</span>
           </div>
@@ -82,7 +71,7 @@ export function SpatialPad({ layers, onChange }: Props) {
           />
         </div>
         <div>
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between">
             <span>Far / near</span>
             <span className="tabular-nums">{depthText(chosen.depth)}</span>
           </div>
@@ -101,22 +90,34 @@ export function SpatialPad({ layers, onChange }: Props) {
 
 interface HandleProps {
   layer: LayerState;
+  /** How many handles share this spot, and which of them this is. */
+  count: number;
+  index: number;
   chosen: boolean;
   onChoose: () => void;
   onMove: (place: Place) => void;
 }
 
-function Handle({ layer, chosen, onChoose, onMove }: HandleProps) {
+function Handle({ layer, count, index, chosen, onChoose, onMove }: HandleProps) {
   const drag = useRef<{ x: number; y: number; place: Place; moving: boolean }>(undefined);
   const { x, y } = padPosition(layer);
   const silent = isSilent(layer);
+  const size = handleSize(layer.depth);
   const end = () => (drag.current = undefined);
 
-  function handleDown(event: PointerEvent) {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const { pan, depth } = layer;
-    drag.current = { x: event.clientX, y: event.clientY, place: { pan, depth }, moving: false };
+  // Handles in the same spot stand side by side, all of them inside the scene.
+  const step = `min(4.125rem, ${100 / count}%)`;
+  const reach = `${(count - 1) / 2} * ${step}`;
+  const left = `calc(clamp(${reach}, ${x * 100}%, 100% - ${reach}) + ${index - (count - 1) / 2} * ${step})`;
+
+  function handleDown(event: PointerEvent<HTMLElement>) {
+    const { currentTarget: handle, clientX, clientY } = event;
+    const area = handle.parentElement;
+    if (event.button !== 0 || !area) return;
+    handle.setPointerCapture(event.pointerId);
+    // Start from where the handle is seen, so that it doesn't jump out of a fan.
+    const pan = count > 1 ? panFromX(handle.offsetLeft / area.clientWidth) : layer.pan;
+    drag.current = { x: clientX, y: clientY, place: { pan, depth: layer.depth }, moving: false };
     onChoose();
   }
 
@@ -142,12 +143,28 @@ function Handle({ layer, chosen, onChoose, onMove }: HandleProps) {
       onPointerMove={handleMove}
       onPointerUp={end}
       onPointerCancel={end}
-      className={`absolute grid size-11 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-2 active:cursor-grabbing ${
-        silent ? 'border-line bg-panel text-dim' : 'border-night bg-accent text-night'
-      } ${chosen ? 'z-20 outline-3 outline-ink' : silent ? '' : 'z-10'}`}
-      style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      className={`absolute grid -translate-1/2 cursor-grab touch-none place-items-center active:cursor-grabbing ${
+        chosen ? 'z-10' : ''
+      }`}
+      // Far handles look smaller, but stay easy to touch.
+      style={{ left, top: `${y * 100}%`, width: Math.max(44, size), height: Math.max(44, size) }}
     >
-      <LayerIcon id={layer.id} />
+      <div
+        className={`grid place-items-center rounded-full border-2 ${
+          silent ? 'border-edge bg-land text-dim' : 'border-land bg-accent text-land'
+        } ${chosen ? 'outline-3 outline-ink' : ''}`}
+        style={{ width: size, height: size }}
+      >
+        <LayerIcon id={layer.id} />
+      </div>
+      {chosen && (
+        <span
+          className="absolute rounded-md bg-land px-1.5 font-semibold whitespace-nowrap"
+          style={{ top: `calc(50% + ${size / 2 + 7}px)` }}
+        >
+          {LAYER_NAMES[layer.id]}
+        </span>
+      )}
     </div>
   );
 }

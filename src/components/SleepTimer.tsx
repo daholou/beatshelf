@@ -36,7 +36,7 @@ export function SleepTimer({ playing, remainingSec, onStart, onCancel }: Props) 
         disabled={!playing}
         onChoose={choose}
       />
-      <p className="mt-2 text-sm text-dim">
+      <p className="mt-2 text-[0.9375rem] text-dim tabular-nums">
         {running
           ? `Fades out and pauses in ${clock(remainingSec)}`
           : playing

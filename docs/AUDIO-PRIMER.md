@@ -163,7 +163,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Depth**
 - *Like:* a `z` coordinate, from far to near.
 - *Hear:* distant sounds are duller and quieter, so we lower both the brightness and the volume.
-- *Here:* the vertical axis of the pad.
+- *Here:* the vertical axis of the pad: far is on the horizon, near is at the bottom.
 
 ## Mixing
 

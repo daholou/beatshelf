@@ -4,7 +4,6 @@ interface Choice<Id> {
   id: Id;
   label: string;
   icon?: ReactNode;
-  dimmed?: boolean;
 }
 
 interface Props<Id> {
@@ -22,15 +21,15 @@ export function ChoiceChips<Id extends string | number>(props: Props<Id>) {
   const { legend, name, choices, chosen, disabled, onChoose } = props;
   return (
     <fieldset disabled={disabled} className="group">
-      <legend className="text-sm text-dim">{legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {choices.map(({ id, label, icon, dimmed }) => (
+      <legend>
+        <h2 className="text-xl">{legend}</h2>
+      </legend>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {choices.map(({ id, label, icon }) => (
           <label
             key={id}
-            className={`relative flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 outline-offset-3 outline-ink group-disabled:cursor-default group-disabled:opacity-60 has-focus-visible:outline-3 ${
-              id === chosen
-                ? 'border-accent bg-accent text-night'
-                : `border-line hover:bg-white/10 ${dimmed ? 'text-dim' : ''}`
+            className={`chip relative flex items-center gap-2 outline-offset-3 outline-ink group-disabled:cursor-default group-disabled:opacity-60 has-focus-visible:outline-3 ${
+              id === chosen ? 'chip-on' : ''
             }`}
           >
             <input

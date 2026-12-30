@@ -29,21 +29,22 @@ export function ShareButton({ mix }: { mix: MixState }) {
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <output className="text-sm text-dim">
-          {shared?.copied && 'Link copied'}
-        </output>
+      <div className="relative">
         <button
           ref={button}
           type="button"
           onClick={() => void share()}
-          className="focus-ring min-h-11 rounded-full border border-line px-5 font-medium hover:bg-white/10"
+          className="chip focus-ring border border-edge"
         >
           Share
         </button>
+        {/* Below the button, over free space, so that nothing moves when it appears. */}
+        <output className="absolute top-full right-0 text-sm whitespace-nowrap text-dim">
+          {shared?.copied && 'Link copied'}
+        </output>
       </div>
       {shared && !shared.copied && (
-        <div className="panel flex w-full items-end gap-3 rounded-2xl p-3">
+        <div className="flex w-full items-end gap-3 rounded-xl bg-raised p-3">
           <label className="grid min-w-0 flex-1 gap-1 text-sm">
             Copy this link to share your mix
             <input
@@ -51,7 +52,7 @@ export function ShareButton({ mix }: { mix: MixState }) {
               ref={focus}
               value={shared.link}
               onFocus={(event) => event.target.select()}
-              className="focus-ring min-h-11 w-full rounded-lg border border-line bg-night px-3 text-base"
+              className="focus-ring min-h-11 w-full rounded-lg border border-edge bg-land px-3 text-base"
             />
           </label>
           <button
@@ -60,7 +61,7 @@ export function ShareButton({ mix }: { mix: MixState }) {
               setLast(undefined);
               button.current?.focus();
             }}
-            className="focus-ring min-h-11 rounded-full border border-line px-4 hover:bg-white/10"
+            className="chip focus-ring border border-edge"
           >
             Done
           </button>

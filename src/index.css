@@ -2,73 +2,77 @@
 
 /* Only the Latin files, to keep the offline cache small. Other characters use the system font. */
 @font-face {
-  font-family: 'Inter';
-  font-weight: 100 900;
+  font-family: 'Atkinson Hyperlegible Next';
+  font-weight: 200 800;
   font-display: swap;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Poppins';
-  font-weight: 500;
+  font-family: 'Young Serif';
+  font-weight: 400;
   font-display: swap;
-  src: url('@fontsource/poppins/files/poppins-latin-500-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Poppins';
-  font-weight: 600;
-  font-display: swap;
-  src: url('@fontsource/poppins/files/poppins-latin-600-normal.woff2') format('woff2');
+  src: url('@fontsource/young-serif/files/young-serif-latin-400-normal.woff2') format('woff2');
 }
 
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-heading: 'Poppins', system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-heading: 'Young Serif', Georgia, serif;
+  /* From here on, the shelf stands beside the scene. */
+  --breakpoint-wide: 56.25rem;
 }
 
 @layer base {
   h1,
   h2 {
     font-family: var(--font-heading);
+    line-height: 1.1;
   }
 }
 
-/* The Midnight theme, the default. The others are below. */
-@theme {
-  --color-night: #0a0f1c;
-  --color-panel: #18213a;
-  --color-line: #7485ae;
-  --color-ink: #e8edf8;
-  --color-dim: #a1aeca;
+/* The Midnight theme, the default. The others are below: each sets only these four colors. */
+@theme static {
+  --color-sky: #23355c;
+  --color-land: #101a33;
+  --color-ink: #eef0f6;
   --color-accent: var(--dot-midnight);
+
+  /* Text and controls, mixed from the colors above. */
+  --color-dim: color-mix(in oklab, var(--color-ink) 74%, var(--color-land));
+  --color-edge: color-mix(in oklab, var(--color-ink) 48%, var(--color-land));
+  --color-rule: color-mix(in oklab, var(--color-ink) 22%, var(--color-land));
+  --color-raised: color-mix(in oklab, var(--color-ink) 7%, var(--color-land));
+  --color-hover: color-mix(in oklab, var(--color-ink) 15%, var(--color-land));
+  --color-bar: color-mix(in oklab, var(--color-sky) 55%, var(--color-land));
+
+  /* The scenes, from the horizon to the foreground. */
+  --color-haze: color-mix(in oklab, var(--color-sky) 72%, var(--color-accent));
+  --color-hill: color-mix(in oklab, var(--color-sky) 72%, var(--color-land));
+  --color-shade: color-mix(in oklab, var(--color-sky) 40%, var(--color-land));
+  --color-deep: color-mix(in oklab, var(--color-land) 72%, black);
 }
 
 /* The app sets data-theme. --dot-* are the accents, also shown in the theme picker. */
 :root:has([data-theme='moss']) {
-  --color-night: #0b1410;
-  --color-panel: #1a2a22;
-  --color-line: #6f8a7b;
-  --color-ink: #e9f2ec;
-  --color-dim: #9db3a7;
+  --color-sky: #21463f;
+  --color-land: #0f2420;
+  --color-ink: #ebf3ec;
   --color-accent: var(--dot-moss);
 }
 
 :root:has([data-theme='ember']) {
-  --color-night: #17100b;
-  --color-panel: #2e2019;
-  --color-line: #a08071;
-  --color-ink: #f7ece4;
-  --color-dim: #c8afa1;
+  --color-sky: #4a2a35;
+  --color-land: #21131a;
+  --color-ink: #f8ece6;
   --color-accent: var(--dot-ember);
 }
 
 :root {
-  --dot-midnight: #9dbcf0;
+  --dot-midnight: #f2d398;
   --dot-ember: #f0ab72;
-  --dot-moss: #a9d18e;
+  --dot-moss: #cfe3a2;
   color-scheme: dark;
-  background: var(--color-night);
+  background: var(--color-land);
 }
 
 @utility focus-ring {
@@ -78,9 +82,45 @@
   }
 }
 
-@utility panel {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background: color-mix(in srgb, var(--color-panel) 80%, transparent);
+/* A choice in a row. Being active changes only its colors, so the row never moves. */
+@utility chip {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--color-raised);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.chip-on,
+.chip-on:hover {
+  background: var(--color-accent);
+  color: var(--color-land);
+}
+
+@utility scene-label {
+  position: absolute;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--color-land) 82%, transparent);
+  pointer-events: none;
+}
+
+/* The only movement in the app: a new scene fades in once. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-fade {
+    animation: scene-fade 0.3s;
+  }
+}
+
+@keyframes scene-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /* A native range input: only its look is replaced. --value is 0..1, and the text color fills the track,

@@ -300,16 +300,19 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 
 ## 7. Interface
 
-- **Look:** dark panels over a still gradient, mobile first. Three themes with a theme picker, defined as colors in `src/index.css`. Text keeps a contrast of at least 4.5 in each. Headings use Poppins and all other text uses Inter; both ship with the app.
-- **Mixer:** volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
-- **Sliders** (volumes, and pan and depth under the pad): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
+- **Look:** a still night scene with the sounds in it, on a plain dark background, mobile first. From 900 px wide, the shelf stands beside the scene. Three themes with a theme picker, defined in `src/index.css`: each sets four colors (sky, land, text, accent), and the others are mixed from those. The accent marks only what is playing or chosen. Text keeps a contrast of at least 4.5 in each. Headings use Young Serif and all other text uses Atkinson Hyperlegible Next; both ship with the app.
+- **Steady layout:** choosing something never moves the controls around it. An active choice changes only its colors.
+- **Shelf:** the mixer, with an icon, volume and mute for each layer. Muting keeps the volume, and moving the slider of a muted layer or of the muted master doesn't unmute it.
+- **Sliders** (volumes, and pan and depth under the scene): steps of 0.01, shown as a percentage. On touch screens only the thumb responds, and only once the finger has moved at least 8 px, more sideways than up or down. It then follows the finger without a jump. Scrolling over a slider never changes its value.
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
-- **Scrolling:** only the mixer area scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
-- **Spatial pad:** one shared pad with a handle per layer. X is pan, Y is depth (top = near). Handles of silent and muted layers are dimmed.
-- **Choosing a layer:** all layers start at the same place, so their handles overlap. The layer names under the pad choose one, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the pad scrolls.
+- **Scrolling:** only the area above the transport bar scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
+- **Spatial pad:** the scene, with a handle for each layer that can be heard, and for the chosen one. X is pan. Y is depth: far is on the horizon (top) and near is at the bottom, by the listener. Nearer handles look larger (34–52 px), but the touch area is at least 44 px. The handle of a silent or muted layer is dimmed.
+- **Overlaps:** all layers start at the same place. Handles in exactly the same spot are drawn side by side, up to 66 px apart. This changes only the drawing, until one is dragged: it then starts from where it is seen.
+- **Choosing a layer:** its row on the shelf chooses it, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the scene scrolls. A preset chooses the sound that decides the scene.
+- **Scenes:** five still drawings. The loudest sound that can be heard among these decides: `rain` library window, `train` carriage, `crackle` campfire, `ocean` shore, `crickets` open field. Without any of them, it is the open field. Links therefore don't store it. A new scene fades in once, in 0.3 s, or appears at once with `prefers-reduced-motion`.
 - **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer. It also shows whether the sounds are playing (section 8).
-- **Share button:** at the top, beside the title. In the transport bar it would leave too little room for the master volume on a small phone.
-- **Sleep timer:** under the presets, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
+- **Share and Undo buttons:** at the top, beside the title. Undo shows only when there is a preset to undo. In the transport bar, they would leave too little room for the master volume on a small phone.
+- **Sleep timer:** under the shelf, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
 - **Accessibility:** two labelled range inputs (pan, depth) move the chosen layer, so the pad works by keyboard and screen reader. The pad itself is hidden from screen readers.
 
@@ -324,7 +327,7 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 
 The transport bar, always visible, shows whether the sounds are playing. The words and icons say it too, so it never depends on color alone.
 
-- **Playing:** the button is filled with `accent` and shows a pause icon. Above it, "Playing" in `accent`, then the preset's name, or "Your mix".
+- **Playing:** the button is filled with `accent` and shows a pause icon. Above it, or beside it on wide screens, "Playing" in `accent`, then the preset's name, or "Your mix".
 - **Paused:** the button is an outline with a play icon, and the text says "Paused" in `dim`.
 
 Nothing moves continuously and nothing is drawn per frame: the app runs for hours, often on a phone.
@@ -404,17 +407,19 @@ beatshelf/
     ├── state/
     │   ├── mix.ts             # MixState types, layer names, defaults, changes, sanitizing (tested)
     │   ├── presets.ts         # (tested)
+    │   ├── scene.ts           # which scene belongs to a mix (tested)
     │   ├── savedMix.ts        # the last mix, kept on the device (tested)
     │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
     └── components/
-        ├── MixerPanel.tsx
-        ├── Slider.tsx         # shared by the mixer, the transport bar and the pad
-        ├── MuteButton.tsx     # shared by the mixer and the transport bar
+        ├── Shelf.tsx          # volume, mute and choice of each sound
+        ├── Slider.tsx         # shared by the shelf, the transport bar and the pad
+        ├── MuteButton.tsx     # shared by the shelf and the transport bar
         ├── useTouchDrag.ts    # tells a drag from a scroll on touch screens
         ├── touchDrag.ts       # the math behind it (tested)
-        ├── SpatialPad.tsx
+        ├── SpatialPad.tsx     # the scene, its handles, pan and depth
+        ├── SceneArt.tsx       # the five drawings
         ├── padDrag.ts         # the math behind it (tested)
         ├── LayerIcon.tsx
         ├── format.ts          # values in words (tested)
@@ -422,7 +427,7 @@ beatshelf/
         ├── ShareButton.tsx
         ├── PresetPicker.tsx
         ├── SleepTimer.tsx
-        ├── ChoiceChips.tsx    # a row of choices: pad, sleep timer, themes
+        ├── ChoiceChips.tsx    # a row of choices: sleep timer, themes
         ├── useShortcuts.ts
         ├── shortcuts.ts       # which key does what (tested)
         └── ThemePicker.tsx

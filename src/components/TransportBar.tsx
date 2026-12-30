@@ -21,13 +21,13 @@ export function TransportBar(props: Props) {
   return (
     <section
       aria-label="Playback"
-      className="panel flex flex-wrap items-center gap-x-3 gap-y-1 rounded-3xl p-3 sm:gap-x-4 sm:px-6"
+      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 wide:grid-cols-[14rem_auto_1fr_auto] wide:gap-x-5"
     >
       {/* With the button, this shows whether the sounds are playing. Nothing moves, to spare the battery. */}
-      <p className={`w-full truncate px-1 text-sm ${playing ? '' : 'text-dim'}`}>
+      <p className={`col-span-full truncate wide:col-span-1 ${playing ? '' : 'text-dim'}`}>
         {playing ? (
           <>
-            <span className="font-semibold text-accent">Playing</span> · {title}
+            <span className="font-bold text-accent">Playing</span> {title}
           </>
         ) : (
           'Paused'
@@ -36,10 +36,10 @@ export function TransportBar(props: Props) {
       <button
         type="button"
         onClick={onTogglePlay}
-        className={`focus-ring min-h-12 w-24 shrink-0 rounded-full border font-medium ${
+        className={`focus-ring min-h-12 w-26 rounded-xl border font-semibold ${
           playing
-            ? 'border-accent bg-accent text-night hover:border-ink hover:bg-ink'
-            : 'border-line text-ink hover:bg-white/10'
+            ? 'border-accent bg-accent text-land hover:border-ink hover:bg-ink'
+            : 'border-edge text-ink hover:bg-hover'
         }`}
       >
         <span className="flex items-center justify-center gap-1.5">
@@ -55,7 +55,7 @@ export function TransportBar(props: Props) {
           </span>
         )}
       </button>
-      <div className={`min-w-0 flex-1 ${muted ? 'text-dim' : ''}`}>
+      <div className={`min-w-0 ${muted ? 'text-dim' : ''}`}>
         <div className="flex justify-between text-sm">
           <span>Master</span>
           <span className="tabular-nums">{percent(volume)}</span>

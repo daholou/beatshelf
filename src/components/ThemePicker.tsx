@@ -8,7 +8,7 @@ const CHOICES = THEME_IDS.map((id) => ({
   icon: (
     <span
       aria-hidden="true"
-      className="size-4 rounded-full border border-night"
+      className="size-4 rounded-full border border-land"
       style={{ background: `var(--dot-${id})` }}
     />
   ),
@@ -16,8 +16,6 @@ const CHOICES = THEME_IDS.map((id) => ({
 
 export function ThemePicker({ theme, onChoose }: { theme: ThemeId; onChoose: (id: ThemeId) => void }) {
   return (
-    <section aria-label="Appearance" className="panel rounded-3xl p-4 sm:p-6">
-      <ChoiceChips legend="Theme" name="theme" choices={CHOICES} chosen={theme} onChoose={onChoose} />
-    </section>
+    <ChoiceChips legend="Theme" name="theme" choices={CHOICES} chosen={theme} onChoose={onChoose} />
   );
 }
