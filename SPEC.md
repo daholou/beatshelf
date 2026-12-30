@@ -71,7 +71,6 @@ export interface ChannelStrip {
   setMuted(muted: boolean): void;
   setPan(pan: number): void;       // -1..1
   setDepth(depth: number): void;   // 0..1
-  dispose(): void;
 }
 
 export interface EngineStatus {
@@ -89,7 +88,6 @@ export interface AudioEngine {
   cancelSleepTimer(): void;
   getStatus(): EngineStatus;       // stable reference until something changes
   subscribe(listener: () => void): () => void;
-  dispose(): void;
 }
 ```
 
@@ -148,7 +146,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, the balance between taps and wash, chosen on 2026-12-27, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, the balance between taps and wash, chosen on 2026-12-27, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |

@@ -36,7 +36,6 @@ export interface ChannelStrip {
   setMuted(muted: boolean): void;
   setPan(pan: number): void;
   setDepth(depth: number): void;
-  dispose(): void;
 }
 
 export interface EngineStatus {
@@ -60,5 +59,4 @@ export interface AudioEngine {
   /** Returns the same object until something changes. */
   getStatus(): EngineStatus;
   subscribe(listener: () => void): () => void;
-  dispose(): void;
 }

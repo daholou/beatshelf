@@ -137,7 +137,6 @@ function Handle({ layer, chosen, onChoose, onMove }: HandleProps) {
 
   return (
     <div
-      data-handle={layer.id}
       title={LAYER_NAMES[layer.id]}
       onPointerDown={handleDown}
       onPointerMove={handleMove}

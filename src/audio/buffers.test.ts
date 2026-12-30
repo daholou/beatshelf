@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, tap, tapLoop, trackLoop, type Samples } from './buffers.ts';
+import { loopJoin, peak, rms } from '../audition/analysis.ts';
+import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, tap, tapLoop, trackLoop } from './buffers.ts';
 import { createRandom } from './random.ts';
-
-const peak = (samples: Samples) => samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-const rms = (samples: Samples) => Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
-const largestStep = (samples: Samples) => {
-  let step = 0;
-  for (let i = 1; i < samples.length; i++) step = Math.max(step, Math.abs(samples[i] - samples[i - 1]));
-  return step;
-};
-const joinStep = (samples: Samples) => Math.abs(samples[0] - samples[samples.length - 1]);
 
 const crickets = chirpLoop(20, createRandom(7));
 
@@ -26,8 +18,10 @@ const loops = {
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
   test('contains only finite numbers', () => expect(samples.every(Number.isFinite)).toBe(true));
-  test('joins its end to its start without a jump', () =>
-    expect(joinStep(samples)).toBeLessThanOrEqual(largestStep(samples)));
+  test('joins its end to its start without a jump', () => {
+    const { jump, largestInside } = loopJoin(samples);
+    expect(jump).toBeLessThanOrEqual(largestInside);
+  });
 });
 
 test('noise is scaled to a peak of 0.9', () => {

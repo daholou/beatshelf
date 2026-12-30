@@ -28,8 +28,6 @@ When something sounds wrong, run the listening page checks first (SPEC.md sectio
 
 ## Commands
 
-Available once milestone 0 is done:
-
 - `npm run dev`: start the dev server
 - `npm run build`: type-check and build for production
 - `npm run test`: run the unit tests once

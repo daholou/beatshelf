@@ -41,17 +41,17 @@
   --color-line: #7485ae;
   --color-ink: #e8edf8;
   --color-dim: #a1aeca;
-  --color-accent: #9dbcf0;
+  --color-accent: var(--dot-midnight);
 }
 
-/* The app sets data-theme. --dot-* are the accents, for the theme picker. */
+/* The app sets data-theme. --dot-* are the accents, also shown in the theme picker. */
 :root:has([data-theme='moss']) {
   --color-night: #0b1410;
   --color-panel: #1a2a22;
   --color-line: #6f8a7b;
   --color-ink: #e9f2ec;
   --color-dim: #9db3a7;
-  --color-accent: #a9d18e;
+  --color-accent: var(--dot-moss);
 }
 
 :root:has([data-theme='ember']) {
@@ -60,7 +60,7 @@
   --color-line: #a08071;
   --color-ink: #f7ece4;
   --color-dim: #c8afa1;
-  --color-accent: #f0ab72;
+  --color-accent: var(--dot-ember);
 }
 
 :root {

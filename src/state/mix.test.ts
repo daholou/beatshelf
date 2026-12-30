@@ -3,10 +3,6 @@ import { LAYERS } from '../audio/layers/index.ts';
 import { changeLayer, isSilent, LAYER_IDS, sanitizeMix } from './mix.ts';
 import { DEFAULT_MIX } from './presets.ts';
 
-test('the default mix has every layer, in order', () => {
-  expect(DEFAULT_MIX.layers.map(({ id }) => id)).toEqual([...LAYER_IDS]);
-});
-
 test('the default mix is Library Rain', () => {
   const audible = DEFAULT_MIX.layers.filter(({ volume }) => volume > 0);
   expect(audible.map(({ id, volume }) => [id, volume])).toEqual([

@@ -45,14 +45,10 @@ export interface MixState {
 const DEFAULT_MASTER_VOLUME = 0.8;
 const LAYER_DEFAULTS = { volume: 0, pan: 0, depth: 0.7, muted: false };
 
-export function createMix(
-  theme: ThemeId,
-  volumes: Partial<Record<LayerId, number>>,
-  masterVolume = DEFAULT_MASTER_VOLUME,
-): MixState {
+export function createMix(theme: ThemeId, volumes: Partial<Record<LayerId, number>>): MixState {
   return {
     v: 1,
-    masterVolume,
+    masterVolume: DEFAULT_MASTER_VOLUME,
     theme,
     layers: LAYER_IDS.map((id) => ({
       id,

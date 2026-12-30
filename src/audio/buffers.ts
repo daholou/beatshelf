@@ -154,24 +154,31 @@ export function swellLoop(seconds: number, random: Random): Samples {
   return glideThrough(points);
 }
 
+/** A filter that rings briefly around one pitch. `omega` is that pitch in radians per sample. */
+function resonator(omega: number): (input: number) => number {
+  const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
+  const a1 = 2 * pole * Math.cos(omega);
+  const a2 = -pole * pole;
+  let previous = 0;
+  let beforeThat = 0;
+  return (input) => {
+    const value = input + a1 * previous + a2 * beforeThat;
+    beforeThat = previous;
+    previous = value;
+    return value;
+  };
+}
+
 /** One campfire crackle: a tiny burst of noise that rings briefly at a random pitch. */
 export function crackle(random: Random): Samples {
   const pitch = 700 * (3200 / 700) ** random();
   const decay = 0.001 + random() * 0.005;
-  const omega = (2 * Math.PI * pitch) / SAMPLE_RATE;
-  const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5
-  const a1 = 2 * pole * Math.cos(omega);
-  const a2 = -pole * pole;
+  const ring = resonator((2 * Math.PI * pitch) / SAMPLE_RATE);
   const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
-  let previous = 0;
-  let beforeThat = 0;
   for (let i = 0; i < out.length; i++) {
     const t = i / SAMPLE_RATE;
     const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0003)) * Math.exp(-t / decay);
-    const value = burst + a1 * previous + a2 * beforeThat;
-    beforeThat = previous;
-    previous = value;
-    out[i] = value * Math.min(1, (out.length - i) / 200); // always end at silence
+    out[i] = ring(burst) * Math.min(1, (out.length - i) / 200); // always end at silence
   }
   return scaleToPeak(out, 1);
 }
@@ -299,20 +306,12 @@ const KNOCK_PARTS = [
 export function knock(pitch: number, random: Random): Samples {
   const out = new Float32Array(Math.round(0.35 * KNOCK_RATE));
   for (const { frequency, level, decay } of KNOCK_PARTS) {
-    const omega = (2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE;
-    const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
-    const a1 = 2 * pole * Math.cos(omega);
-    const a2 = -pole * pole;
+    const ring = resonator((2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE);
     const part = new Float32Array(out.length);
-    let previous = 0;
-    let beforeThat = 0;
     for (let i = 0; i < part.length; i++) {
       const t = i / KNOCK_RATE;
       const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / decay);
-      const value = burst + a1 * previous + a2 * beforeThat;
-      beforeThat = previous;
-      previous = value;
-      part[i] = value * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
+      part[i] = ring(burst) * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
     }
     scaleToPeak(part, level).forEach((value, i) => (out[i] += value));
   }

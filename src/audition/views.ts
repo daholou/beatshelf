@@ -5,8 +5,8 @@ import type { LayerGenerator, SharedBuffers } from '../audio/types.ts';
 import { loudness } from './analysis.ts';
 import { VARIANTS } from './variants.ts';
 
-export const FINISHED = 'Finished layer';
-export const IN_THE_APP = 'As in the app';
+const FINISHED = 'Finished layer';
+const IN_THE_APP = 'As in the app';
 
 export const STRIP_DEFAULTS = { volume: 1, pan: 0, depth: 0.7, muted: false };
 
@@ -14,7 +14,7 @@ const MATCHED_LEVEL = 0.05;
 const MEASURE_SEC = 20;
 const MEASURE_RATE = 48000;
 
-export interface Views {
+interface Views {
   generators: LayerGenerator[];
   nodes: Record<string, AudioNode>;
 }
@@ -46,7 +46,7 @@ export function createViews(
 }
 
 /** Rough model of hearing: very deep sound counts less, bright sound counts a little more. */
-export function connectHearingFilter(ctx: BaseAudioContext, input: AudioNode): AudioNode {
+function connectHearingFilter(ctx: BaseAudioContext, input: AudioNode): AudioNode {
   return input
     .connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 38, Q: 0 }))
     .connect(new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 1500, gain: 4 }));

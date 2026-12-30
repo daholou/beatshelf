@@ -1,16 +1,16 @@
 import { useRef } from 'react';
 import type { MixState } from '../state/mix.ts';
-import { matchingPreset, PRESETS } from '../state/presets.ts';
+import { PRESETS, type Preset } from '../state/presets.ts';
 
 interface Props {
-  mix: MixState;
+  /** The preset that sounds like the current mix, if there is one. */
+  current: Preset | undefined;
   onChoose: (preset: MixState) => void;
   /** Undefined when there is nothing to undo. */
   onUndo: (() => void) | undefined;
 }
 
-export function PresetPicker({ mix, onChoose, onUndo }: Props) {
-  const current = matchingPreset(mix);
+export function PresetPicker({ current, onChoose, onUndo }: Props) {
   const row = useRef<HTMLDivElement>(null);
   return (
     <div>

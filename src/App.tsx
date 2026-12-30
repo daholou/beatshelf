@@ -22,7 +22,8 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
     useMix(engine, initial);
   const [failed, setFailed] = useState(false);
 
-  const title = matchingPreset(mix)?.name ?? 'Your mix';
+  const preset = matchingPreset(mix);
+  const title = preset?.name ?? 'Your mix';
   useEffect(() => showOnLockScreen(title), [title]);
 
   async function togglePlay() {
@@ -80,7 +81,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
             <ShareButton mix={mix} />
           </div>
           <section aria-labelledby="presets" className="panel grid gap-4 rounded-3xl p-4 sm:p-6">
-            <PresetPicker mix={mix} onChoose={choosePreset} onUndo={undoPreset} />
+            <PresetPicker current={preset} onChoose={choosePreset} onUndo={undoPreset} />
             <SleepTimer
               playing={playing}
               remainingSec={sleepRemainingSec}

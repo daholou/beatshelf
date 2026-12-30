@@ -51,8 +51,10 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
   let sleepTicker: ReturnType<typeof setInterval> | undefined;
   const listeners = new Set<() => void>();
 
+  const sharedBuffers = () => (buffers ??= createSharedBuffers(Math.random));
+
   // Prepare the sounds once the page has loaded, so the first play() is immediate.
-  const prepareTimer = setTimeout(() => (buffers ??= createSharedBuffers(Math.random)));
+  setTimeout(sharedBuffers);
 
   function setStatus(change: Partial<EngineStatus>) {
     status = { ...status, ...change };
@@ -75,7 +77,6 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
   function buildGraph(): Graph {
     requestPlaybackSession();
     const ctx = new AudioContext({ latencyHint: 'playback' });
-    const sounds = (buffers ??= createSharedBuffers(Math.random));
     const master = createMasterChain(ctx, {
       volume: mix.masterVolume,
       muted: status.masterMuted,
@@ -88,14 +89,14 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
       const layer: Layer = { definition, strip: createChannelStrip(ctx, state) };
       layer.strip.output.connect(master.input);
       layers.set(definition.id, layer);
-      if (!isSilent(state)) startLayer(layer, ctx, sounds);
+      if (!isSilent(state)) startLayer(layer, ctx);
     }
     ctx.onstatechange = () => handleStateChange(ctx, master);
     return { ctx, master, layers };
   }
 
-  function startLayer(layer: Layer, ctx: AudioContext, sounds: SharedBuffers) {
-    const generator = createLayer(layer.definition, ctx, sounds, Math.random);
+  function startLayer(layer: Layer, ctx: AudioContext) {
+    const generator = createLayer(layer.definition, ctx, sharedBuffers(), Math.random);
     generator.output.connect(layer.strip.input);
     generator.start(ctx.currentTime);
     layer.generator = generator;
@@ -113,7 +114,7 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
     if (!silent) {
       clearTimeout(layer.stopTimer);
       layer.stopTimer = undefined;
-      if (!layer.generator) startLayer(layer, ctx, (buffers ??= createSharedBuffers(Math.random)));
+      if (!layer.generator) startLayer(layer, ctx);
     } else if (layer.generator && layer.stopTimer === undefined) {
       layer.stopTimer = setTimeout(() => stopLayer(layer, ctx), STOP_SILENT_AFTER_MS);
     }
@@ -224,23 +225,6 @@ export function createAudioEngine(initialMix: MixState): AudioEngine {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
-    },
-    dispose() {
-      wanted = false;
-      clearTimeout(prepareTimer);
-      clearTimeout(suspendTimer);
-      clearInterval(sleepTicker);
-      listeners.clear();
-      media?.dispose();
-      media = undefined;
-      if (!graph) return;
-      graph.ctx.onstatechange = null;
-      for (const layer of graph.layers.values()) {
-        clearTimeout(layer.stopTimer);
-        stopLayer(layer, graph.ctx);
-      }
-      void graph.ctx.close();
-      graph = undefined;
     },
   };
 }

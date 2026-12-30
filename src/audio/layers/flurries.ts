@@ -1,6 +1,6 @@
 import type { Random } from '../random.ts';
 
-export interface CrackleEvent {
+interface CrackleEvent {
   /** Seconds after the start of the flurry. */
   offset: number;
   level: number;
