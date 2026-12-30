@@ -6,7 +6,7 @@ Values marked *(tune)* are starting points to adjust by ear. When one changes, u
 
 ## 1. Product
 
-BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends seven generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
+BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends eight generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
 
 - No backend, no accounts, no recorded audio files.
 - Nothing plays until the user presses play, including when opening a shared link: browsers require a user gesture.
@@ -14,7 +14,7 @@ BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The 
 ## 2. Signal graph
 
 ```text
- per layer (x7)
+ per layer (x8)
  ┌──────────────────────────────────────────────┐
  │ Generator          makes the sound           │
  │    ▼                                         │
@@ -43,7 +43,7 @@ The master gain includes a fixed boost of 3.4 *(tune)*. Layers leave headroom fo
 
 The depth filter uses Q −3, which adds no resonance.
 
-Limiter settings *(tune)*: `threshold -17`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1, but only just (0.98 at most over 24 random seeds) when all are near and on the same side. A slower attack let crackles through at 1.2, which distorts.
+Limiter settings *(tune)*: `threshold -17`, `knee 6`, `ratio 20`, `attack 0.001`, `release 0.25`. With every layer at full volume, they keep peaks below 1, but only just (0.95 at most over 24 random seeds) when all are near and on the same side. A slower attack let crackles through at 1.2, which distorts.
 
 ## 3. Audio engine
 
@@ -114,6 +114,7 @@ export interface SharedBuffers {
   flicker: AudioBuffer;
   swell: AudioBuffer;
   chirps: AudioBuffer;
+  knocks: AudioBuffer;
   snaps: AudioBuffer[];
 }
 ```
@@ -134,6 +135,11 @@ All are mono, except `chirps`, and generated once before the first sound. All lo
   - A pulse is a tone that slides down from about 2215 Hz by 120 Hz, with very faint second and third harmonics (0.03 and 0.015). Its level follows `sin(π * p ** 0.85)`, where `p` runs from 0 to 1.
   - 12 very faint echoes within 255 ms, fading with a 40 ms time constant, soften the silence after each pulse.
   - Echoes that run past the end wrap to the start.
+- **Knocks** (`knocks`): 120 s at 8000 Hz, of train wheels crossing rail joints. The rhythm and pitch started from a free-license recording made in a sleeping car (Freesound 324926), which is not in the repository.
+  - **Joints:** one every 2.2 s on average. The speed drifts by ±5% and each gap varies by ±4%. After every 5 to 9 joints, there is a pause: a further 0.6–1.6 s of silence. The whole is stretched slightly to fill the loop exactly.
+  - **Wheels:** four knocks per joint, at 0, 0.165, 1.05 and 1.215 s, with pitch factors 1.12, 0.92, 0.9 and 0.75, and levels 0.7, 1, 0.25 and 0.35. Each joint has a random strength of 0.65–1, and the timing and level of each knock vary slightly.
+  - **Knock:** five bursts of noise, each through a resonator (Q 1.5) at 95, 170, 270, 400 and 600 Hz (±5%), with peaks of 0.55, 0.8, 1, 0.6 and 0.22, and decay time constants of 70, 50, 40, 30 and 20 ms. They fade in over about 6 ms. The sum is scaled to a peak of 1.
+  - Knocks that run past the end wrap to the start.
 - **Crackles** (`snaps`): 64 separate one-shot sounds. Each is white noise that fades in over about 0.3 ms and dies away with a 1–6 ms time constant, passed through a resonator (Q 1.5) at a random pitch between 700 and 3200 Hz (evenly spread on a logarithmic scale), then scaled to a peak of 1.
 
 **Doubled loop.** Where section 4 says "doubled", play the buffer through two looping sources at speeds 1 and 0.83, from different offsets, each at gain 0.7. The exact combination takes about 17 minutes to return. Each loop still repeats on its own, so this hides the repetition rather than removing it. If a loop is ever noticeable, use a longer buffer.
@@ -142,7 +148,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, the balance between taps and wash, chosen on 2026-12-27, Ocean Waves, chosen on 2026-12-29, and Night Crickets, chosen on 2026-12-30. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, the balance between taps and wash, chosen on 2026-12-27, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The pages are kept in `docs/listening/` as a reference until the listening page below replaces them. Don't change them without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
@@ -153,6 +159,7 @@ The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except
 | `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
 | `ocean` | Ocean Waves | Slow waves of noise, each followed by a soft hiss of foam. Details below. |
 | `crickets` | Night Crickets | `chirps` → lowpass at 5000 Hz, Q −3 → gain 0.15. |
+| `train` | Train Tracks | `knocks` → lowpass at 700 Hz, Q −3 → gain 0.63. |
 
 **Soft Rain** mixes two parts:
 
@@ -175,6 +182,8 @@ Web Audio reads Q in decibels for lowpass and highpass filters, so negative valu
 
 **To revisit.** Night Crickets and Summer Night were approved on 2026-12-30 as working as intended, but the result does not feel the way the maintainer envisioned. They will be reworked later or dropped entirely. Dropping them must not break links that contain `crickets`.
 
+**Train Tracks.** Soft, dull knocks heard from inside a sleeper carriage: "ta-dum", then a fainter one, as if from the next carriage. The pattern was chosen by ear on 2026-12-30 over a plain "ta-dum", a double one, and a single thud. The pauses were then halved. The knocks are lower and start more gently than in the recording, which felt a little aggressive. There is no rolling noise in it, because Deep Rumble already makes that.
+
 **Ocean Waves** mixes two parts, both made from the same pink noise (doubled) and driven by `swell`:
 
 - **Body:** highpass at 60 Hz, Q −3 → lowpass at 350 Hz, Q −3 → gain 0.12. A full wave adds 900 Hz to the filter and 0.6 to the gain, so bigger waves are also brighter.
@@ -182,7 +191,7 @@ Web Audio reads Q in decibels for lowpass and highpass filters, so negative valu
 
 It was chosen over a calmer, duller version and one with two overlapping sets of waves.
 
-Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, and that of Night Crickets on 2026-12-30: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
+Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, and those of Night Crickets and Train Tracks on 2026-12-30: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
 
 **Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. The live version was approved by ear on 2026-12-26. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
 
@@ -229,7 +238,7 @@ All of these are pure functions in `src/audio/params.ts`. They clamp their input
 ## 6. State and sharing
 
 ```ts
-export type LayerId = 'rain' | 'brown' | 'wind' | 'crackle' | 'drone' | 'ocean' | 'crickets';
+export type LayerId = 'rain' | 'brown' | 'wind' | 'crackle' | 'drone' | 'ocean' | 'crickets' | 'train';
 export type ThemeId = 'midnight' | 'ember' | 'moss';
 
 export interface LayerState {
@@ -279,12 +288,12 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Midnight Train, Campfire and Night Shore were approved by ear on 2026-12-29, and those of Summer Night on 2026-12-30: don't change them without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Campfire and Night Shore were approved by ear on 2026-12-29, and those of Summer Night and Midnight Train (with Train Tracks) on 2026-12-30: don't change them without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
 | Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.25` |
-| Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25` |
+| Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25`, `train 0.5` |
 | Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
 | Night Shore | `moss` | `ocean 0.65`, `wind 0.15`, `brown 0.2` |
 | Summer Night | `moss` | `crickets 0.45`, `wind 0.3`, `brown 0.3` |
@@ -386,7 +395,7 @@ beatshelf/
     │   ├── smoothing.ts       # click-free changes
     │   ├── sources.ts         # loops, doubled loops, oscillators
     │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
-    │   └── layers/            # rain, brown, wind, crackle, drone, ocean, crickets, index (the list and trims)
+    │   └── layers/            # rain, brown, wind, crackle, drone, ocean, crickets, train, index (the list and trims)
     ├── audition/              # listening page (development only)
     │   ├── Audition.tsx       # the page
     │   ├── player.ts          # plays stages, versions and the balance mix
@@ -431,4 +440,4 @@ Finish each one before starting the next.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** Built, then removed on 2026-12-29 to save power: the app is for listening. The playing cue in section 8 replaces it.
 - **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, remembering the last mix, PWA, hosting. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
-- **6. More sounds.** One at a time, starting with Ocean Waves and its preset, Night Shore, then Night Crickets and its preset, Summer Night. *Done when* its recipe, trim and preset have been approved by ear, the listening-page checks pass with several random seeds, and the phone test in section 9 is repeated.
+- **6. More sounds.** One at a time, starting with Ocean Waves and its preset, Night Shore, then Night Crickets and its preset, Summer Night, then Train Tracks, which joins Midnight Train. *Done when* its recipe, trim and preset have been approved by ear, the listening-page checks pass with several random seeds, and the phone test in section 9 is repeated.

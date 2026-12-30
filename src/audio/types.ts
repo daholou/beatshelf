@@ -10,6 +10,7 @@ export interface SharedBuffers {
   flicker: AudioBuffer;
   swell: AudioBuffer;
   chirps: AudioBuffer;
+  knocks: AudioBuffer;
   snaps: AudioBuffer[];
 }
 

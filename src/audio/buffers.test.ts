@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, movementLoop, noiseLoop, swellLoop, tap, tapLoop, type Samples } from './buffers.ts';
+import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, tap, tapLoop, trackLoop, type Samples } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const peak = (samples: Samples) => samples.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
@@ -21,6 +21,7 @@ const loops = {
   swell: swellLoop(60, createRandom(6)),
   chirpsLeft: crickets.left,
   chirpsRight: crickets.right,
+  knocks: trackLoop(20, createRandom(8)),
 };
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
@@ -113,12 +114,35 @@ test('crickets take turns without overlapping, also across the loop join', () =>
   }
 });
 
-test.each([['crackle', crackle], ['rain tap', tap]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {
+const heavyKnock = (random: () => number) => knock(1, random);
+
+test.each([['crackle', crackle], ['rain tap', tap], ['knock', heavyKnock]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {
   for (let seed = 0; seed < 20; seed++) {
     const samples = make(createRandom(seed));
     expect(peak(samples)).toBeCloseTo(1, 5);
     expect(Math.abs(samples[0])).toBe(0);
     expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.01);
+  }
+});
+
+test('strong train knocks are evenly spaced, with short pauses, also across the loop join', () => {
+  for (let seed = 0; seed < 5; seed++) {
+    const samples = trackLoop(120, createRandom(seed));
+    const joints: number[] = [];
+    let lastJoint = -Infinity;
+    for (let i = 0; i < samples.length * 2; i++) {
+      // Loud enough to leave out the faint pair, which reaches 0.35.
+      if (Math.abs(samples[i % samples.length]) < 0.37 || i - lastJoint < KNOCK_RATE) continue;
+      joints.push(i / KNOCK_RATE);
+      lastJoint = i;
+    }
+    const gaps = joints.slice(1).map((joint, i) => joint - joints[i]);
+    expect(Math.min(...gaps)).toBeGreaterThan(1.7);
+    expect(Math.max(...gaps)).toBeLessThan(4.4);
+    const pauses = gaps.filter((gap) => gap > 2.75).length;
+    expect(pauses).toBeGreaterThanOrEqual(8);
+    expect(pauses).toBeLessThan(gaps.length / 4);
+    expect(peak(samples)).toBeLessThan(1.05);
   }
 });
 

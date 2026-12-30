@@ -16,6 +16,7 @@ const MIX: MixState = {
     // Newer than the link below, so it is added silently.
     { id: 'ocean', volume: 0, pan: 0, depth: 0.7, muted: false },
     { id: 'crickets', volume: 0, pan: 0, depth: 0.7, muted: false },
+    { id: 'train', volume: 0, pan: 0, depth: 0.7, muted: false },
   ],
 };
 

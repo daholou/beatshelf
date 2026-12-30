@@ -8,6 +8,8 @@ export const SAMPLE_RATE = 48000;
 export const MOVEMENT_RATE = 8000;
 /** Chirps are low and stereo, so a lower rate saves memory. */
 export const CHIRP_RATE = 16000;
+/** Train knocks are dull, so a low rate is enough. */
+export const KNOCK_RATE = 8000;
 
 const PEAK = 0.9;
 
@@ -284,6 +286,80 @@ export function chirpLoop(seconds: number, random: Random): { left: Samples; rig
   return { left: outdoors(left, random), right: outdoors(right, random) };
 }
 
+/** What a knock is made of: a burst of noise around each frequency. Higher parts fade sooner, as through a carriage floor. */
+const KNOCK_PARTS = [
+  { frequency: 95, level: 0.55, decay: 0.07 },
+  { frequency: 170, level: 0.8, decay: 0.05 },
+  { frequency: 270, level: 1, decay: 0.04 },
+  { frequency: 400, level: 0.6, decay: 0.03 },
+  { frequency: 600, level: 0.22, decay: 0.02 },
+];
+
+/** One wheel crossing a rail joint: a dull thud with a soft start. A higher `pitch` makes a lighter wheel. */
+export function knock(pitch: number, random: Random): Samples {
+  const out = new Float32Array(Math.round(0.35 * KNOCK_RATE));
+  for (const { frequency, level, decay } of KNOCK_PARTS) {
+    const omega = (2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE;
+    const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
+    const a1 = 2 * pole * Math.cos(omega);
+    const a2 = -pole * pole;
+    const part = new Float32Array(out.length);
+    let previous = 0;
+    let beforeThat = 0;
+    for (let i = 0; i < part.length; i++) {
+      const t = i / KNOCK_RATE;
+      const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / decay);
+      const value = burst + a1 * previous + a2 * beforeThat;
+      beforeThat = previous;
+      previous = value;
+      part[i] = value * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
+    }
+    scaleToPeak(part, level).forEach((value, i) => (out[i] += value));
+  }
+  return scaleToPeak(out, 1);
+}
+
+/** The wheels that cross each rail joint: a pair, then a faint, deeper pair, as if from the next carriage. */
+const WHEELS = [
+  { time: 0, pitch: 1.12, level: 0.7 },
+  { time: 0.165, pitch: 0.92, level: 1 },
+  { time: 1.05, pitch: 0.9, level: 0.25 },
+  { time: 1.215, pitch: 0.75, level: 0.35 },
+];
+/** Average time from one rail joint to the next, in seconds. */
+const JOINT_EVERY = 2.2;
+
+/**
+ * Wheels crossing rail joints: "ta-dum ... (ta-dum)". The train's speed and the rails' length vary a little.
+ * After every 5 to 9 joints, there is a short pause. Knocks that run past the end wrap to the start.
+ */
+export function trackLoop(seconds: number, random: Random): Samples {
+  const untilRest = () => 5 + Math.floor(5 * random());
+  const joints: number[] = [];
+  let time = 0;
+  let left = untilRest();
+  while (time < seconds - JOINT_EVERY / 2) {
+    joints.push(time);
+    const pace = 1 + 0.05 * Math.sin((4 * Math.PI * time) / seconds);
+    time += JOINT_EVERY * pace * (0.96 + 0.08 * random());
+    if (--left === 0) {
+      time += 0.6 + random();
+      left = untilRest();
+    }
+  }
+  const fit = seconds / time; // so that the last gap is as long as the others
+  const out = new Float32Array(Math.round(seconds * KNOCK_RATE));
+  for (const joint of joints) {
+    const strength = 0.65 + 0.35 * random();
+    for (const wheel of WHEELS) {
+      const start = Math.floor((joint * fit + wheel.time * (0.97 + 0.06 * random())) * KNOCK_RATE);
+      const level = strength * wheel.level * (0.85 + 0.15 * random());
+      knock(wheel.pitch, random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
+    }
+  }
+  return out;
+}
+
 function toBuffer(sampleRate: number, ...channels: Samples[]): AudioBuffer {
   const buffer = new AudioBuffer({ length: channels[0].length, sampleRate, numberOfChannels: channels.length });
   channels.forEach((samples, channel) => buffer.copyToChannel(samples, channel));
@@ -304,5 +380,6 @@ export function createSharedBuffers(random: Random): SharedBuffers {
     swell: toBuffer(MOVEMENT_RATE, swellLoop(120, random)),
   };
   const { left, right } = chirpLoop(120, random);
-  return { ...buffers, chirps: toBuffer(CHIRP_RATE, left, right) };
+  const chirps = toBuffer(CHIRP_RATE, left, right);
+  return { ...buffers, chirps, knocks: toBuffer(KNOCK_RATE, trackLoop(120, random)) };
 }
