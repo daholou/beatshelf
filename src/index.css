@@ -110,10 +110,16 @@
   pointer-events: none;
 }
 
-/* The only movement in the app: a new scene fades in once. */
+/* The only movement in the app: a new scene fades in once, and handles glide to a new place. */
 @media (prefers-reduced-motion: no-preference) {
   .scene-fade {
     animation: scene-fade 0.3s;
+  }
+
+  .glide {
+    transition:
+      left 0.15s,
+      top 0.15s;
   }
 }
 

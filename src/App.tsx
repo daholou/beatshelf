@@ -19,7 +19,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
     engine.subscribe,
     engine.getStatus,
   );
-  const { mix, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset, undoPreset } =
+  const { mix, replacement, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset, undoPreset } =
     useMix(engine, initial);
   const [failed, setFailed] = useState(false);
   const [chosenId, setChosenId] = useState(() => layerToPlace(initial.mix.layers).id);
@@ -93,7 +93,13 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
           </div>
           <PresetPicker ref={presets} current={preset} onChoose={openPreset} />
           <div className="grid gap-7 wide:grid-cols-[minmax(0,1fr)_25rem] wide:items-start wide:gap-11">
-            <SpatialPad layers={mix.layers} chosenId={chosenId} onChoose={setChosenId} onChange={changeLayer} />
+            <SpatialPad
+              layers={mix.layers}
+              arrangement={replacement}
+              chosenId={chosenId}
+              onChoose={setChosenId}
+              onChange={changeLayer}
+            />
             <div className="grid gap-6.5">
               <Shelf layers={mix.layers} chosenId={chosenId} onChoose={setChosenId} onChange={changeLayer} />
               <SleepTimer
