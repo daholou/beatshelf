@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
+import { isSilent, LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
 import { ChoiceChips } from './ChoiceChips.tsx';
 import { depthText, panText } from './format.ts';
 import { LayerIcon } from './LayerIcon.tsx';
@@ -12,8 +12,6 @@ interface Props {
   layers: LayerState[];
   onChange: (id: LayerId, change: Partial<Place>) => void;
 }
-
-const isSilent = ({ volume, muted }: LayerState) => volume === 0 || muted;
 
 export function SpatialPad({ layers, onChange }: Props) {
   const [chosenId, setChosenId] = useState<LayerId>(

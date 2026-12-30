@@ -6,6 +6,10 @@ export type Samples = Float32Array<ArrayBuffer>;
 export const SAMPLE_RATE = 48000;
 /** Movement changes slowly, so it needs far fewer samples per second. */
 export const MOVEMENT_RATE = 8000;
+/** Chirps are low and stereo, so a lower rate saves memory. */
+export const CHIRP_RATE = 16000;
+/** Train knocks are dull, so a low rate is enough. */
+export const KNOCK_RATE = 8000;
 
 const PEAK = 0.9;
 
@@ -102,16 +106,14 @@ export function tapLoop(seconds: number, perSecond: number, random: Random): Sam
   return out;
 }
 
-/** Smooth, irregular change between -1 and 1, with a new target every `min`..`max` seconds. */
-export function movementLoop(seconds: number, min: number, max: number, random: Random): Samples {
-  const points = [{ time: 0, value: 0 }];
-  let time = min + random() * (max - min);
-  while (time <= seconds - min) {
-    points.push({ time, value: random() * 2 - 1 });
-    time += min + random() * (max - min);
-  }
-  points.push({ time: seconds, value: 0 });
+interface Point {
+  time: number;
+  value: number;
+}
 
+/** Glides smoothly from point to point. The first is at 0 seconds and the last at the end. */
+function glideThrough(points: readonly Point[]): Samples {
+  const seconds = points[points.length - 1].time;
   const out = new Float32Array(Math.round(seconds * MOVEMENT_RATE));
   let index = 0;
   for (let i = 0; i < out.length; i++) {
@@ -123,6 +125,33 @@ export function movementLoop(seconds: number, min: number, max: number, random: 
     out[i] = from.value + (to.value - from.value) * (0.5 - 0.5 * Math.cos(Math.PI * progress));
   }
   return out;
+}
+
+/** Smooth, irregular change between -1 and 1, with a new target every `min`..`max` seconds. */
+export function movementLoop(seconds: number, min: number, max: number, random: Random): Samples {
+  const points: Point[] = [{ time: 0, value: 0 }];
+  let time = min + random() * (max - min);
+  while (time <= seconds - min) {
+    points.push({ time, value: random() * 2 - 1 });
+    time += min + random() * (max - min);
+  }
+  points.push({ time: seconds, value: 0 });
+  return glideThrough(points);
+}
+
+/** Ocean waves between 0 and 1, one every 7 to 13 seconds. Each rises faster than it falls. */
+export function swellLoop(seconds: number, random: Random): Samples {
+  const points: Point[] = [{ time: 0, value: 0 }];
+  let start = 0;
+  while (start < seconds) {
+    let end = start + 7 + random() * 6;
+    if (seconds - end < 7) end = seconds; // no room for another wave
+    const crest = start + (end - start) * (0.3 + 0.1 * random());
+    points.push({ time: crest, value: 0.45 + 0.55 * random() });
+    points.push({ time: end, value: end === seconds ? 0 : 0.12 * random() });
+    start = end;
+  }
+  return glideThrough(points);
 }
 
 /** One campfire crackle: a tiny burst of noise that rings briefly at a random pitch. */
@@ -147,21 +176,210 @@ export function crackle(random: Random): Samples {
   return scaleToPeak(out, 1);
 }
 
-function toBuffer(samples: Samples, sampleRate: number): AudioBuffer {
-  const buffer = new AudioBuffer({ length: samples.length, sampleRate, numberOfChannels: 1 });
-  buffer.copyToChannel(samples, 0);
+/** The pulses of a snowy tree cricket, averaged over 37 chirps of a recording: 2, then 3, then 3. */
+const CHIRP_PULSES = [
+  { start: 0, length: 0.0175, level: 0.8 },
+  { start: 0.0245, length: 0.023, level: 0.92 },
+  { start: 0.06, length: 0.0185, level: 0.9 },
+  { start: 0.085, length: 0.02, level: 0.95 },
+  { start: 0.11, length: 0.0235, level: 1 },
+  { start: 0.147, length: 0.0195, level: 0.96 },
+  { start: 0.172, length: 0.02, level: 1 },
+  { start: 0.1965, length: 0.024, level: 0.99 },
+];
+
+/**
+ * One chirp of a snowy tree cricket: low, soft and almost a pure tone. Now and then the last group is missing.
+ * A lower `speed` makes another cricket, slower and lower, and a higher one the opposite.
+ */
+export function chirp(speed: number, random: Random): Samples {
+  const pulses = random() < 0.05 ? CHIRP_PULSES.slice(0, 5) : CHIRP_PULSES;
+  const out = new Float32Array(Math.round((0.225 / speed) * CHIRP_RATE));
+  for (const pulse of pulses) {
+    const start = Math.round(((pulse.start + 0.0015 * random()) / speed) * CHIRP_RATE);
+    const length = Math.round(((pulse.length * (0.95 + 0.1 * random())) / speed) * CHIRP_RATE);
+    const level = pulse.level * (0.92 + 0.08 * random());
+    const pitch = speed * (2215 + 10 * (random() - 0.5));
+    let phase = 2 * Math.PI * random();
+    for (let i = 0; i < length; i++) {
+      const progress = i / length;
+      phase += (2 * Math.PI * (pitch - speed * 120 * progress)) / CHIRP_RATE; // each pulse slides down a little
+      const tone = Math.sin(phase) + 0.03 * Math.sin(2 * phase) + 0.015 * Math.sin(3 * phase);
+      out[start + i] = level * Math.sin(Math.PI * progress ** 0.85) * tone;
+    }
+  }
+  return out;
+}
+
+/** Adds very faint, scattered echoes, as from leaves. They wrap, so a loop stays seamless. */
+function outdoors(samples: Samples, random: Random): Samples {
+  const out = samples.slice();
+  for (let echo = 0; echo < 12; echo++) {
+    const delay = 0.005 + 0.25 * random() ** 2;
+    const gain = (random() < 0.5 ? -0.07 : 0.07) * Math.exp(-delay / 0.04);
+    const shift = Math.round(delay * CHIRP_RATE);
+    for (let i = 0; i < out.length; i++) {
+      out[i] += gain * samples[i < shift ? i - shift + out.length : i - shift];
+    }
+  }
+  return out;
+}
+
+interface Cricket {
+  /** Changes both the pitch and the pace, so that each cricket is recognizable. */
+  speed: number;
+  level: number;
+  /** -1 (left) .. 1 (right) */
+  pan: number;
+}
+
+const CRICKETS: readonly Cricket[] = [
+  { speed: 1, level: 1, pan: 0 },
+  { speed: 0.93, level: 0.6, pan: -0.7 },
+  { speed: 1.07, level: 0.5, pan: 0.7 },
+];
+
+/**
+ * Three snowy tree crickets, in stereo. Any of them calls with 6 to 10 slightly uneven chirps.
+ * Then up to two others reply in a random order, and another one calls.
+ * They never overlap: that makes a rough clash.
+ */
+export function chirpLoop(seconds: number, random: Random): { left: Samples; right: Samples } {
+  const left = new Float32Array(Math.round(seconds * CHIRP_RATE));
+  const right = new Float32Array(left.length);
+  let time = 0;
+  const sing = ({ speed, level, pan }: Cricket, chirps: number) => {
+    const angle = ((pan + 1) * Math.PI) / 4;
+    // Stop early enough that the last chirp and the first don't run together across the join.
+    for (let count = 0; count < chirps && time < seconds - 0.5; count++) {
+      const start = Math.floor(time * CHIRP_RATE);
+      chirp(speed, random).forEach((value, i) => {
+        left[start + i] = value * level * Math.cos(angle);
+        right[start + i] = value * level * Math.sin(angle);
+      });
+      time += (0.564 / speed) * (0.92 + 0.16 * random());
+    }
+  };
+  const rest = (min: number, max: number) => {
+    time += min + random() * (max - min);
+  };
+  let last: Cricket | undefined;
+  while (time < seconds - 0.5) {
+    // Never the one that sang last: it would seem to go on instead of calling.
+    const callers = CRICKETS.filter((cricket) => cricket !== last);
+    const caller = callers[Math.floor(random() * callers.length)];
+    sing(caller, 6 + Math.floor(5 * random()));
+    last = caller;
+
+    const others = CRICKETS.filter((cricket) => cricket !== caller);
+    if (random() < 0.5) others.reverse();
+    const chance = random();
+    const replies = chance < 0.25 ? 0 : chance < 0.75 ? 1 : 2;
+    for (const cricket of others.slice(0, replies)) {
+      rest(0.4, 1.2);
+      sing(cricket, 3 + Math.floor(4 * random()));
+      last = cricket;
+    }
+    if (replies === 0) rest(1.5, 4.5);
+    else rest(0.4, 1.2);
+  }
+  return { left: outdoors(left, random), right: outdoors(right, random) };
+}
+
+/** What a knock is made of: a burst of noise around each frequency. Higher parts fade sooner, as through a carriage floor. */
+const KNOCK_PARTS = [
+  { frequency: 95, level: 0.55, decay: 0.07 },
+  { frequency: 170, level: 0.8, decay: 0.05 },
+  { frequency: 270, level: 1, decay: 0.04 },
+  { frequency: 400, level: 0.6, decay: 0.03 },
+  { frequency: 600, level: 0.22, decay: 0.02 },
+];
+
+/** One wheel crossing a rail joint: a dull thud with a soft start. A higher `pitch` makes a lighter wheel. */
+export function knock(pitch: number, random: Random): Samples {
+  const out = new Float32Array(Math.round(0.35 * KNOCK_RATE));
+  for (const { frequency, level, decay } of KNOCK_PARTS) {
+    const omega = (2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE;
+    const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
+    const a1 = 2 * pole * Math.cos(omega);
+    const a2 = -pole * pole;
+    const part = new Float32Array(out.length);
+    let previous = 0;
+    let beforeThat = 0;
+    for (let i = 0; i < part.length; i++) {
+      const t = i / KNOCK_RATE;
+      const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / decay);
+      const value = burst + a1 * previous + a2 * beforeThat;
+      beforeThat = previous;
+      previous = value;
+      part[i] = value * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
+    }
+    scaleToPeak(part, level).forEach((value, i) => (out[i] += value));
+  }
+  return scaleToPeak(out, 1);
+}
+
+/** The wheels that cross each rail joint: a pair, then a faint, deeper pair, as if from the next carriage. */
+const WHEELS = [
+  { time: 0, pitch: 1.12, level: 0.7 },
+  { time: 0.165, pitch: 0.92, level: 1 },
+  { time: 1.05, pitch: 0.9, level: 0.25 },
+  { time: 1.215, pitch: 0.75, level: 0.35 },
+];
+/** Average time from one rail joint to the next, in seconds. */
+const JOINT_EVERY = 2.2;
+
+/**
+ * Wheels crossing rail joints: "ta-dum ... (ta-dum)". The train's speed and the rails' length vary a little.
+ * After every 5 to 9 joints, there is a short pause. Knocks that run past the end wrap to the start.
+ */
+export function trackLoop(seconds: number, random: Random): Samples {
+  const untilRest = () => 5 + Math.floor(5 * random());
+  const joints: number[] = [];
+  let time = 0;
+  let left = untilRest();
+  while (time < seconds - JOINT_EVERY / 2) {
+    joints.push(time);
+    const pace = 1 + 0.05 * Math.sin((4 * Math.PI * time) / seconds);
+    time += JOINT_EVERY * pace * (0.96 + 0.08 * random());
+    if (--left === 0) {
+      time += 0.6 + random();
+      left = untilRest();
+    }
+  }
+  const fit = seconds / time; // so that the last gap is as long as the others
+  const out = new Float32Array(Math.round(seconds * KNOCK_RATE));
+  for (const joint of joints) {
+    const strength = 0.65 + 0.35 * random();
+    for (const wheel of WHEELS) {
+      const start = Math.floor((joint * fit + wheel.time * (0.97 + 0.06 * random())) * KNOCK_RATE);
+      const level = strength * wheel.level * (0.85 + 0.15 * random());
+      knock(wheel.pitch, random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
+    }
+  }
+  return out;
+}
+
+function toBuffer(sampleRate: number, ...channels: Samples[]): AudioBuffer {
+  const buffer = new AudioBuffer({ length: channels[0].length, sampleRate, numberOfChannels: channels.length });
+  channels.forEach((samples, channel) => buffer.copyToChannel(samples, channel));
   return buffer;
 }
 
 /** Generates every raw sound. Needs no AudioContext, so it can run before the first user gesture. */
 export function createSharedBuffers(random: Random): SharedBuffers {
-  return {
-    pink: toBuffer(noiseLoop('pink', 10, random), SAMPLE_RATE),
-    brown: toBuffer(noiseLoop('brown', 10, random), SAMPLE_RATE),
-    taps: toBuffer(tapLoop(20, 60, random), SAMPLE_RATE),
-    gust: toBuffer(movementLoop(120, 2, 7, random), MOVEMENT_RATE),
-    drift: toBuffer(movementLoop(120, 4, 14, random), MOVEMENT_RATE),
-    flicker: toBuffer(movementLoop(60, 0.3, 1.6, random), MOVEMENT_RATE),
-    snaps: Array.from({ length: 64 }, () => toBuffer(crackle(random), SAMPLE_RATE)),
+  const buffers = {
+    pink: toBuffer(SAMPLE_RATE, noiseLoop('pink', 10, random)),
+    brown: toBuffer(SAMPLE_RATE, noiseLoop('brown', 10, random)),
+    taps: toBuffer(SAMPLE_RATE, tapLoop(20, 60, random)),
+    gust: toBuffer(MOVEMENT_RATE, movementLoop(120, 2, 7, random)),
+    drift: toBuffer(MOVEMENT_RATE, movementLoop(120, 4, 14, random)),
+    flicker: toBuffer(MOVEMENT_RATE, movementLoop(60, 0.3, 1.6, random)),
+    snaps: Array.from({ length: 64 }, () => toBuffer(SAMPLE_RATE, crackle(random))),
+    // Last, so that a seed still gives the same sounds above as before.
+    swell: toBuffer(MOVEMENT_RATE, swellLoop(120, random)),
   };
+  const { left, right } = chirpLoop(120, random);
+  const chirps = toBuffer(CHIRP_RATE, left, right);
+  return { ...buffers, chirps, knocks: toBuffer(KNOCK_RATE, trackLoop(120, random)) };
 }

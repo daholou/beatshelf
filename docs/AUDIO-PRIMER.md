@@ -44,11 +44,11 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
-- *Here:* it decides how wide each visualizer bin is.
+- *Here:* 48 kHz for the noises. The slow movement curves need far fewer.
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* noise is mono; panning turns it into stereo.
+- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets are stereo from the start, because they sit in different places.
 
 ## Loudness
 
@@ -72,7 +72,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Clipping**
 - *Like:* numeric overflow. Values beyond the maximum are cut off.
 - *Hear:* harsh, crunchy distortion.
-- *Here:* a risk when five layers add up.
+- *Here:* a risk when all the layers add up.
 
 **Compressor, limiter**
 - *Like:* automatic back-pressure: when the signal gets too loud, turn it down.
@@ -134,15 +134,24 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Hear:* a steady patter over the rain, like drops on a window. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
+**Body and foam**
+- *Hear:* the two parts of an ocean wave: the deep roar as it rises and breaks, then the soft hiss as the water runs back.
+- *Here:* the ocean layer. The foam follows the body a moment later.
+
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
 - *Here:* each campfire crackle. They come in small groups, called *flurries*, as in a real fire.
 
-**Movement (`gust`, `drift`, `flicker`)**
+**Chirp, pulse**
+- *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
+- *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
+- *Here:* the cricket layer.
+
+**Movement (`gust`, `drift`, `flicker`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
 - *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
-- *Here:* wind, rain, the drone's pitch and the campfire's rumble.
+- *Here:* wind, rain, the drone's pitch, the campfire's rumble and the ocean waves (`swell`).
 - *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position
@@ -194,19 +203,6 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
 - *Hear:* the repetition of a short loop is harder to notice.
 - *Here:* the noise and the rain taps.
-
-## Visualizer
-
-**Analyser, FFT**
-- *Like:* a histogram of the sound at this instant: how much energy there is at each frequency.
-- *Here:* it drives the glow. It only observes and never changes the sound.
-
-**Bin, `fftSize`**
-- *Like:* the histogram's buckets. A larger `fftSize` gives narrower, more detailed buckets, but reacts a little more slowly.
-
-**`smoothingTimeConstant`**
-- *Like:* a moving average over successive histograms.
-- *See:* the glow moves gently instead of flickering.
 
 ## Phone terms
 

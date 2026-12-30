@@ -10,15 +10,15 @@ export default defineConfig({
     VitePWA({
       // A new version waits until the app is closed. Reloading by itself would cut the sound.
       registerType: 'prompt',
-      workbox: { globPatterns: ['**/*.{html,js,css,svg,png}'] },
+      workbox: { globPatterns: ['**/*.{html,js,css,svg,png,woff2}'] },
       manifest: {
         id: '/',
         name: 'BeatShelf',
         short_name: 'BeatShelf',
         description: 'Ambient soundscape mixer that generates every sound on your device.',
         display: 'standalone',
-        theme_color: '#1a2a22',
-        background_color: '#0b1410',
+        theme_color: '#18213a',
+        background_color: '#0a0f1c',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

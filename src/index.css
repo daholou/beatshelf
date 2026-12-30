@@ -1,28 +1,57 @@
 @import 'tailwindcss';
 
-/* The Moss theme. The others are below. */
+/* Only the Latin files, to keep the offline cache small. Other characters use the system font. */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/poppins/files/poppins-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/poppins/files/poppins-latin-600-normal.woff2') format('woff2');
+}
+
 @theme {
-  --color-night: #0b1410;
-  --color-panel: #1a2a22;
-  --color-line: #6f8a7b;
-  --color-ink: #e9f2ec;
-  --color-dim: #9db3a7;
-  --color-accent: #a9d18e;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Poppins', system-ui, sans-serif;
 }
 
-/* Only used by the canvas, so Tailwind would leave it out without `static`. */
-@theme static {
-  --color-ember: #ffb26b;
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+  }
 }
 
-/* The app sets data-theme. --dot-* are the accents, for the theme picker. */
-:root:has([data-theme='midnight']) {
+/* The Midnight theme, the default. The others are below. */
+@theme {
   --color-night: #0a0f1c;
   --color-panel: #18213a;
   --color-line: #7485ae;
   --color-ink: #e8edf8;
   --color-dim: #a1aeca;
   --color-accent: #9dbcf0;
+}
+
+/* The app sets data-theme. --dot-* are the accents, for the theme picker. */
+:root:has([data-theme='moss']) {
+  --color-night: #0b1410;
+  --color-panel: #1a2a22;
+  --color-line: #6f8a7b;
+  --color-ink: #e9f2ec;
+  --color-dim: #9db3a7;
+  --color-accent: #a9d18e;
 }
 
 :root:has([data-theme='ember']) {
@@ -52,7 +81,6 @@
 @utility panel {
   border: 1px solid rgb(255 255 255 / 0.12);
   background: color-mix(in srgb, var(--color-panel) 80%, transparent);
-  backdrop-filter: blur(16px);
 }
 
 /* A native range input: only its look is replaced. --value is 0..1, and the text color fills the track,

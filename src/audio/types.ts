@@ -8,6 +8,9 @@ export interface SharedBuffers {
   gust: AudioBuffer;
   drift: AudioBuffer;
   flicker: AudioBuffer;
+  swell: AudioBuffer;
+  chirps: AudioBuffer;
+  knocks: AudioBuffer;
   snaps: AudioBuffer[];
 }
 
@@ -43,13 +46,6 @@ export interface EngineStatus {
   sleepRemainingSec: number | null;
 }
 
-export interface AnalyserData {
-  /** How much sound there is at each frequency, from low to high: 0..255, on a decibel scale. */
-  bins: Uint8Array<ArrayBuffer>;
-  /** The width of each bin in Hz. 0 before the first play(). */
-  binHz: number;
-}
-
 export interface AudioEngine {
   /** Must be called from a user gesture. */
   play(): Promise<void>;
@@ -61,8 +57,6 @@ export interface AudioEngine {
   startSleepTimer(minutes: number): void;
   /** Also brings the sound back if it was already fading. */
   cancelSleepTimer(): void;
-  /** The whole mix at this instant, as sent to the speakers. Reuses the same array each call. */
-  getAnalyserData(): AnalyserData;
   /** Returns the same object until something changes. */
   getStatus(): EngineStatus;
   subscribe(listener: () => void): () => void;

@@ -17,6 +17,9 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   wind: [80, 2000],
   crackle: [20, 3500],
   drone: [40, 300],
+  ocean: [40, 4000],
+  crickets: [1800, 2600],
+  train: [50, 800],
 };
 
 export interface CheckResult {
@@ -33,7 +36,8 @@ export async function runChecks(buffers: SharedBuffers, seed: number): Promise<C
 
   const { snaps: _oneShots, ...loops } = buffers;
   for (const [name, buffer] of Object.entries(loops)) {
-    const { jump, largestInside } = loopJoin(buffer.getChannelData(0));
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => loopJoin(buffer.getChannelData(i)));
+    const { jump, largestInside } = channels.reduce((a, b) => (b.jump / b.largestInside > a.jump / a.largestInside ? b : a));
     add(
       `Loop "${name}" joins without a jump`,
       jump <= largestInside,

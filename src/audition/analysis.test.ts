@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { countInvalid, energyShare, loopJoin, peak, rms } from './analysis.ts';
+import { countInvalid, energyShare, loopJoin, loudness, peak, rms } from './analysis.ts';
 
 const RATE = 48000;
 const sine = (frequency: number, level = 1) =>
@@ -34,4 +34,13 @@ test('a whole number of cycles loops cleanly, a cut one does not', () => {
   expect(clean.jump).toBeLessThanOrEqual(clean.largestInside);
   const cut = loopJoin(sine(10).slice(0, 1200)); // a quarter cycle: ends at the top
   expect(cut.jump).toBeGreaterThan(cut.largestInside);
+});
+
+test('loudness of a steady sound is its rms, and long gaps do not lower it', () => {
+  const steady = sine(440, 0.5);
+  expect(loudness(steady, RATE)).toBeCloseTo(rms(steady), 2);
+  const withGaps = new Float32Array(RATE * 10);
+  withGaps.set(steady.subarray(0, 0.8 * RATE)); // exactly two blocks
+  expect(loudness(withGaps, RATE)).toBeCloseTo(rms(steady), 2);
+  expect(loudness(new Float32Array(RATE), RATE)).toBe(0);
 });

@@ -2,7 +2,7 @@ import { createChannelStrip } from '../audio/channelStrip.ts';
 import { createLayer, type LayerDefinition } from '../audio/layers/index.ts';
 import { createRandom } from '../audio/random.ts';
 import type { LayerGenerator, SharedBuffers } from '../audio/types.ts';
-import { rms } from './analysis.ts';
+import { loudness } from './analysis.ts';
 import { VARIANTS } from './variants.ts';
 
 export const FINISHED = 'Finished layer';
@@ -67,7 +67,7 @@ export async function measureMatchingGains(
   for (const generator of generators) generator.start(0);
   const rendered = await ctx.startRendering();
   return Object.fromEntries(
-    names.map((name, i) => [name, MATCHED_LEVEL / (rms(rendered.getChannelData(i)) || 1)]),
+    names.map((name, i) => [name, MATCHED_LEVEL / (loudness(rendered.getChannelData(i), MEASURE_RATE) || 1)]),
   );
 }
 

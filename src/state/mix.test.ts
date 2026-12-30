@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { LAYERS } from '../audio/layers/index.ts';
-import { changeLayer, LAYER_IDS, sanitizeMix } from './mix.ts';
+import { changeLayer, isSilent, LAYER_IDS, sanitizeMix } from './mix.ts';
 import { DEFAULT_MIX } from './presets.ts';
 
 test('the default mix has every layer, in order', () => {
@@ -13,7 +13,7 @@ test('the default mix is Library Rain', () => {
     ['rain', 0.6],
     ['brown', 0.25],
   ]);
-  expect(DEFAULT_MIX).toMatchObject({ v: 1, masterVolume: 0.8, theme: 'moss' });
+  expect(DEFAULT_MIX).toMatchObject({ v: 1, masterVolume: 0.8, theme: 'midnight' });
 });
 
 test('every layer in the mix has a recipe', () => {
@@ -37,6 +37,14 @@ test('muting keeps the volume, and a new volume keeps the mute', () => {
     volume: 0.3,
     muted: true,
   });
+});
+
+test('a layer is silent at volume 0 or when muted, but not when only quiet or far', () => {
+  const [rain] = DEFAULT_MIX.layers;
+  expect(isSilent(rain)).toBe(false);
+  expect(isSilent({ ...rain, volume: 0.01, depth: 0 })).toBe(false);
+  expect(isSilent({ ...rain, volume: 0 })).toBe(true);
+  expect(isSilent({ ...rain, muted: true })).toBe(true);
 });
 
 const layer = (id: string, change = {}) => ({ id, volume: 0.5, pan: 0.2, depth: 0.3, muted: true, ...change });
@@ -66,13 +74,16 @@ test('sanitizing clamps numbers, and replaces those that are not finite numbers'
 });
 
 test('sanitizing ignores unknown layers and duplicates, and adds missing layers silently', () => {
-  const layers = sanitizeLayers(null, layer('ocean'), layer('wind'), layer('wind', { volume: 1 }));
+  const layers = sanitizeLayers(null, layer('unknown'), layer('wind'), layer('wind', { volume: 1 }));
   expect(layers?.map(({ id, volume }) => [id, volume])).toEqual([
     ['rain', 0],
     ['brown', 0],
     ['wind', 0.5],
     ['crackle', 0],
     ['drone', 0],
+    ['ocean', 0],
+    ['crickets', 0],
+    ['train', 0],
   ]);
 });
 

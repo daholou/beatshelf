@@ -10,6 +10,9 @@ const LISTEN_FOR: Record<LayerId, string> = {
   wind: 'Air moving outside, with slow gusts. Not a whistle or a pipe.',
   crackle: 'Soft crackles over a low fire, with no pattern that comes back.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
+  ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
+  crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',
+  train: 'Soft, dull knocks from under the floor of a sleeper carriage. Not a drum, not a heartbeat, and nothing sharp.',
 };
 
 const card = 'rounded-xl border border-slate-700 bg-slate-900 p-5';
@@ -117,7 +120,7 @@ function BalanceCard({ player, now }: { player: AuditionPlayer; now: NowPlaying 
         Your balance, to copy into our chat
         <textarea
           readOnly
-          rows={5}
+          rows={LAYERS.length}
           value={summary}
           onFocus={(event) => event.target.select()}
           className={`mt-1 block w-full rounded-lg border border-slate-600 bg-slate-800 p-3 ${focus}`}
