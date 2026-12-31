@@ -8,6 +8,8 @@ export const SAMPLE_RATE = 48000;
 export const MOVEMENT_RATE = 8000;
 /** Chirps are low and stereo, so a lower rate saves memory. */
 export const CHIRP_RATE = 16000;
+/** Raindrops are dull and stereo, so half the usual rate saves memory. */
+export const DROP_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
 export const KNOCK_RATE = 8000;
 
@@ -70,40 +72,76 @@ export function noiseLoop(color: 'pink' | 'brown', seconds: number, random: Rand
   return scaleToPeak(out, PEAK);
 }
 
-/** One rain tap: a tiny, dull burst of noise. It has no pitch, so it doesn't sound like a dripping pipe. */
-export function tap(random: Random): Samples {
-  const smoothing = (frequency: number) => 1 - Math.exp((-2 * Math.PI * frequency) / SAMPLE_RATE);
-  const dull = smoothing(900 * (2200 / 900) ** random());
-  const deep = smoothing(250);
-  const decay = 0.002 + random() * 0.005;
-  const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
-  let once = 0;
-  let twice = 0;
-  let thump = 0;
+interface Drop {
+  frequency: number;
+  q: number;
+  /** Seconds to fade in, then to die away to about a third. */
+  attack: number;
+  decay: number;
+}
+
+/** One sound of a raindrop on glass: a tiny burst of noise around one frequency, too rough to have a clear pitch. */
+export function drop({ frequency, q, attack, decay }: Drop, random: Random): Samples {
+  const out = new Float32Array(Math.ceil((attack + decay * 5) * DROP_RATE));
+  const angle = (2 * Math.PI * frequency) / DROP_RATE;
+  const alpha = Math.sin(angle) / (2 * q);
+  const pass = alpha / (1 + alpha);
+  const back1 = (2 * Math.cos(angle)) / (1 + alpha);
+  const back2 = (1 - alpha) / (1 + alpha);
+  const gain = 1 / Math.sqrt(2 * pass); // equally loud whatever the width
+  const attackStep = Math.exp(-1 / (attack * DROP_RATE));
+  const decayStep = Math.exp(-1 / (decay * DROP_RATE));
+  let missing = 1; // share of the fade-in still to come
+  let level = 1;
+  let in1 = 0;
+  let in2 = 0;
+  let out1 = 0;
+  let out2 = 0;
   for (let i = 0; i < out.length; i++) {
-    const t = i / SAMPLE_RATE;
-    const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0008)) * Math.exp(-t / decay);
-    once += dull * (burst - once);
-    twice += dull * (once - twice);
-    thump += deep * (twice - thump);
-    out[i] = (twice - thump) * Math.min(1, (out.length - i) / 200); // always end at silence
+    const input = (random() * 2 - 1) * (1 - missing) * level;
+    const value = pass * (input - in2) + back1 * out1 - back2 * out2;
+    in2 = in1;
+    in1 = input;
+    out2 = out1;
+    out1 = value;
+    missing *= attackStep;
+    level *= decayStep;
+    out[i] = value * gain * Math.min(1, (out.length - 1 - i) / 48); // always end at silence
   }
-  return scaleToPeak(out, 1);
+  return out;
 }
 
 /**
- * Taps at random times, fairly even in level: a few loud ones would sound like a crackling fire.
- * Taps that run past the end wrap to the start.
- * Not scaled to a peak: one chance overlap would then make all the other taps fainter.
+ * Rain on a window, heard from inside: many soft drops at random times and places on the pane.
+ * Drops that run past the end wrap to the start.
  */
-export function tapLoop(seconds: number, perSecond: number, random: Random): Samples {
-  const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
+export function dropLoop(seconds: number, perSecond: number, random: Random): { left: Samples; right: Samples } {
+  const length = Math.round(seconds * DROP_RATE);
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  const add = (out: Samples, start: number, samples: Samples, level: number) => {
+    for (let i = 0; i < samples.length; i++) out[(start + i) % length] += samples[i] * level;
+  };
+  const between = (low: number, high: number) => low * (high / low) ** random();
+  const flutter = movementLoop(seconds, 0.12, 0.9, random);
+
   for (let count = 0; count < seconds * perSecond; count++) {
-    const start = Math.floor(random() * out.length);
-    const level = 0.4 + 0.6 * random() ** 3;
-    tap(random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
+    const start = Math.floor(random() * length);
+    const bell = (random() + random() + random() - 1.5) * 2; // mostly near 0, rarely beyond ±2
+    const swell = flutter[Math.floor((start / DROP_RATE) * MOVEMENT_RATE)];
+    const level = 10 ** ((2.5 * bell + 3 * swell) / 20);
+    const place = random() - 0.5;
+    const tick = { frequency: between(900, 2200), q: 0.85, attack: 0.0004, decay: 0.0035 * (0.5 + random()) };
+    // Separate noise in each ear makes the pane sound wide.
+    add(left, start, drop(tick, random), level * Math.sqrt((1 - place) / 2));
+    add(right, start, drop(tick, random), level * Math.sqrt((1 + place) / 2));
+    if (random() < 0.16) {
+      const knock = drop({ frequency: between(270, 560), q: 1.6, attack: 0.001, decay: 0.02 + random() * 0.03 }, random);
+      add(left, start, knock, level * 0.32 * (1 - place * 0.4));
+      add(right, start, knock, level * 0.32 * (1 + place * 0.4));
+    }
   }
-  return out;
+  return { left, right };
 }
 
 interface Point {
@@ -367,10 +405,11 @@ function toBuffer(sampleRate: number, ...channels: Samples[]): AudioBuffer {
 
 /** Generates every raw sound. Needs no AudioContext, so it can run before the first user gesture. */
 export function createSharedBuffers(random: Random): SharedBuffers {
+  const rain = dropLoop(30, 430, random);
   const buffers = {
     pink: toBuffer(SAMPLE_RATE, noiseLoop('pink', 10, random)),
     brown: toBuffer(SAMPLE_RATE, noiseLoop('brown', 10, random)),
-    taps: toBuffer(SAMPLE_RATE, tapLoop(20, 60, random)),
+    drops: toBuffer(DROP_RATE, rain.left, rain.right),
     gust: toBuffer(MOVEMENT_RATE, movementLoop(120, 2, 7, random)),
     drift: toBuffer(MOVEMENT_RATE, movementLoop(120, 4, 14, random)),
     flicker: toBuffer(MOVEMENT_RATE, movementLoop(60, 0.3, 1.6, random)),

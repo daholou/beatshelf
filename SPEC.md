@@ -106,7 +106,7 @@ React reads status with `useSyncExternalStore(engine.subscribe, engine.getStatus
 export interface SharedBuffers {
   pink: AudioBuffer;
   brown: AudioBuffer;
-  taps: AudioBuffer;
+  drops: AudioBuffer;
   gust: AudioBuffer;
   drift: AudioBuffer;
   flicker: AudioBuffer;
@@ -117,10 +117,15 @@ export interface SharedBuffers {
 }
 ```
 
-All are mono, except `chirps`, and generated once before the first sound. All loop except `snaps`.
+All are mono, except `chirps` and `drops`, and generated once before the first sound. All loop except `snaps`.
 
 - **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
-- **Taps** (`taps`): 20 s, about 60 taps per second at random times. Each tap is white noise that fades in over about 0.8 ms and dies away with a 2–7 ms time constant, passed through two gentle lowpass filters at a random frequency between 900 and 2200 Hz, with what lies below about 250 Hz removed, then scaled to a peak of 1. Its level is `0.4 + 0.6 * r³`, so they are fairly even. The loop as a whole is not scaled to a peak, because one chance overlap would make all the other taps fainter. Taps that run past the end wrap to the start.
+- **Drops** (`drops`): 30 s in stereo at 24000 Hz, 430 drops per second at random times. The values started from measurements of a free-license recording made behind a window (Freesound 648529), which is not in the repository. Drops that run past the end wrap to the start, and the loop is not scaled to a peak.
+  - **Drop:** white noise that fades in, dies away, and passes through a bandpass filter.
+  - **Tick**, on every drop: 900–2200 Hz, Q 0.85, fading in over 0.4 ms, with a 1.75–5.25 ms time constant. Each ear gets its own noise, which makes the pane sound wide.
+  - **Knock**, on 16% of drops: 270–560 Hz, Q 1.6, fading in over 1 ms, with a 20–50 ms time constant, at 0.32 times the level of the tick. Both ears get the same noise.
+  - **Level:** varies from drop to drop by about ±2.5 dB, and by up to ±3 dB with a movement that changes every 0.12–0.9 s, so the patter swells and thins.
+  - **Place:** a random pan between −0.5 and 0.5. Knocks follow it only slightly.
 - **Movement** (`gust`, `drift`, `flicker`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`), 4–14 s (`drift`) or 0.3–1.6 s (`flicker`). `gust` and `drift` last 120 s, `flicker` 60 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
 - **Waves** (`swell`): a movement between 0 and 1, 120 s long at 8000 Hz. One wave every 7–13 s. Each rises for 30–40% of its length to a random height between 0.45 and 1, then falls more slowly to between 0 and 0.12. It starts and ends at 0.
 - **Chirps** (`chirps`): 120 s in stereo at 16000 Hz, with three snowy tree crickets. The values were measured in a free-license recording (iNaturalist observation 138620863), which is not in the repository.
@@ -146,11 +151,11 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except the rain taps, chosen on 2026-12-26, the balance between taps and wash, chosen on 2026-12-27, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
-| `rain` | Soft Rain | A dull wash of noise with a faint, dull patter on top. Details below. |
+| `rain` | Soft Rain | Rain on a window, heard from inside: a dense, soft patter over a faint wash. Details below. |
 | `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
 | `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
 | `crackle` | Campfire | Soft crackles in small flurries over a low, flickering rumble. Details below. |
@@ -161,8 +166,10 @@ The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except
 
 **Soft Rain** mixes two parts:
 
-- **Wash:** pink noise (doubled) → lowpass at 1235 Hz, Q −4 → lowpass at 4940 Hz, Q −3 → highpass at 200 Hz, Q 0 → gain 0.433. `drift` moves the first filter by ±280 Hz and the gain by ±0.082.
-- **Taps:** `taps` (doubled) → gain 0.271. The sound of the taps was chosen by ear on 2026-12-26 after two rejected versions: pitched droplets sounded like a leaky pipe, and fewer, less even taps sounded like the campfire. On 2026-12-27 they were raised by 6 dB relative to the wash, at the same overall loudness, because the wash felt too loud.
+- **Drops:** `drops` (doubled) → lowpass at 2400 Hz, Q −3 → gain 0.153.
+- **Wash:** pink noise, at speed 1 in the left ear and 0.91 in the right → lowpass at 1100 Hz, Q −4 → highpass at 270 Hz, Q −3 → gain 0.107, moved by ±0.027 with `drift`.
+
+It was chosen by ear on 2026-12-31 over two other versions: one closer to the recording, brighter and less even, and one with a faint ring of the glass. It is as loud as the rain it replaced. Earlier versions showed what to avoid: pitched droplets sounded like a leaky pipe, and few, uneven taps sounded like the campfire.
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
 
@@ -286,11 +293,11 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Campfire and Night Shore were approved by ear on 2026-12-29, and those of Summer Night and Midnight Train (with Train Tracks) on 2026-12-30: don't change them without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Campfire and Night Shore were approved by ear on 2026-12-29, those of Library Rain set on 2026-12-31, and those of Summer Night and Midnight Train (with Train Tracks) on 2026-12-30: don't change them without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
-| Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.25` |
+| Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.35` |
 | Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25`, `train 0.5` |
 | Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
 | Night Shore | `moss` | `ocean 0.65`, `wind 0.15`, `brown 0.2` |
@@ -390,7 +397,7 @@ beatshelf/
     │   ├── wav.ts             # the sound file it plays, generated at runtime (tested)
     │   ├── master.ts          # master volume, fade, limiter
     │   ├── channelStrip.ts    # depth filter, pan, gain
-    │   ├── buffers.ts         # noise, rain taps and movement (tested)
+    │   ├── buffers.ts         # noise, raindrops and movement (tested)
     │   ├── params.ts          # mapping formulas (tested)
     │   ├── random.ts          # repeatable random numbers
     │   ├── smoothing.ts       # click-free changes

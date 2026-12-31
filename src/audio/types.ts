@@ -4,7 +4,7 @@ import type { Random } from './random.ts';
 export interface SharedBuffers {
   pink: AudioBuffer;
   brown: AudioBuffer;
-  taps: AudioBuffer;
+  drops: AudioBuffer;
   gust: AudioBuffer;
   drift: AudioBuffer;
   flicker: AudioBuffer;

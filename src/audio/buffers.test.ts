@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { loopJoin, peak, rms } from '../audition/analysis.ts';
-import { CHIRP_RATE, chirp, chirpLoop, crackle, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, tap, tapLoop, trackLoop } from './buffers.ts';
+import { CHIRP_RATE, chirp, chirpLoop, crackle, drop, dropLoop, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, trackLoop } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const crickets = chirpLoop(20, createRandom(7));
+const rain = dropLoop(2, 430, createRandom(5));
 
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
   brown: noiseLoop('brown', 2, createRandom(2)),
-  taps: tapLoop(2, 60, createRandom(5)),
+  dropsLeft: rain.left,
+  dropsRight: rain.right,
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
   swell: swellLoop(60, createRandom(6)),
   chirpsLeft: crickets.left,
@@ -28,8 +30,10 @@ test('noise is scaled to a peak of 0.9', () => {
   for (const samples of [loops.pink, loops.brown]) expect(peak(samples)).toBeCloseTo(0.9, 5);
 });
 
-test('every random draw of rain taps is about equally loud', () => {
-  const levels = Array.from({ length: 12 }, (_, seed) => rms(tapLoop(20, 60, createRandom(seed))));
+test('every random draw of rain is about equally loud, in both ears', () => {
+  const levels = Array.from({ length: 12 }, (_, seed) => dropLoop(10, 430, createRandom(seed))).flatMap(
+    ({ left, right }) => [rms(left), rms(right)],
+  );
   expect(Math.max(...levels) / Math.min(...levels)).toBeLessThan(1.25);
 });
 
@@ -110,12 +114,24 @@ test('crickets take turns without overlapping, also across the loop join', () =>
 
 const heavyKnock = (random: () => number) => knock(1, random);
 
-test.each([['crackle', crackle], ['rain tap', tap], ['knock', heavyKnock]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {
+test.each([['crackle', crackle], ['knock', heavyKnock]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {
   for (let seed = 0; seed < 20; seed++) {
     const samples = make(createRandom(seed));
     expect(peak(samples)).toBeCloseTo(1, 5);
     expect(Math.abs(samples[0])).toBe(0);
     expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.01);
+  }
+});
+
+test('a raindrop starts and ends in silence, at any pitch and length', () => {
+  for (const frequency of [270, 900, 2200]) {
+    for (const decay of [0.002, 0.05]) {
+      const samples = drop({ frequency, q: 1.6, attack: 0.001, decay }, createRandom(1));
+      expect(samples.every(Number.isFinite)).toBe(true);
+      expect(peak(samples)).toBeGreaterThan(0.05);
+      expect(Math.abs(samples[0])).toBe(0);
+      expect(Math.abs(samples[samples.length - 1])).toBe(0);
+    }
   }
 });
 

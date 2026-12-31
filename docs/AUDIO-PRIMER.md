@@ -40,7 +40,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Audio buffer**
 - *Like:* an array of samples held in memory.
-- *Here:* our pre-generated noises, rain taps and movement curves.
+- *Here:* our pre-generated noises, raindrops and movement curves.
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets are stereo from the start, because they sit in different places.
+- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets and the rain are stereo from the start: the crickets sit in different places, and the raindrops land all over the window.
 
 ## Loudness
 
@@ -129,9 +129,9 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* a tiny offset to a frequency. 100 cents is the gap between two neighbouring piano keys.
 - *Here:* the drone's second tone is a few cents off.
 
-**Taps**
+**Drops**
 - *Like:* many tiny events scattered at random over a timeline.
-- *Hear:* a steady patter over the rain, like drops on a window. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
+- *Hear:* the patter of rain on a window. Each drop is a short *tick*, sometimes with a duller *knock* of the pane. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
 **Body and foam**
@@ -202,7 +202,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Doubled loop**
 - *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
 - *Hear:* the repetition of a short loop is harder to notice.
-- *Here:* the noise and the rain taps.
+- *Here:* the noise and the raindrops.
 
 ## Phone terms
 
