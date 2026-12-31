@@ -7,11 +7,11 @@ export interface SharedBuffers {
   drops: AudioBuffer;
   gust: AudioBuffer;
   drift: AudioBuffer;
-  flicker: AudioBuffer;
   swell: AudioBuffer;
   chirps: AudioBuffer;
   knocks: AudioBuffer;
-  snaps: AudioBuffer[];
+  embers: AudioBuffer;
+  pops: AudioBuffer[];
 }
 
 export interface LayerGenerator {

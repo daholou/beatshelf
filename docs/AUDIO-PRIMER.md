@@ -32,15 +32,15 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Audio clock (`ctx.currentTime`)**
 - *Like:* a precise scheduler running apart from the JavaScript event loop.
 - *Hear:* sounds timed with `setTimeout` alone can stutter; sounds scheduled on this clock don't.
-- *Here:* campfire bursts and the sleep fade.
+- *Here:* campfire pops and the sleep fade.
 
 **Scheduling ahead (lookahead)**
 - *Like:* filling a queue early so a slow producer never starves the consumer.
-- *Here:* campfire crackles are queued a few seconds in advance.
+- *Here:* campfire pops are queued a few seconds in advance.
 
 **Audio buffer**
 - *Like:* an array of samples held in memory.
-- *Here:* our pre-generated noises, raindrops and movement curves.
+- *Here:* our pre-generated noises, raindrops, crackles and movement curves.
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets and the rain are stereo from the start: the crickets sit in different places, and the raindrops land all over the window.
+- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets, the rain and the campfire are stereo from the start: the crickets sit in different places, the raindrops land all over the window, and the crackles come from all over the fire.
 
 ## Loudness
 
@@ -110,7 +110,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **White, pink and brown noise**
 - *Like:* random number streams with different distributions across frequencies.
 - *Hear:* white is a bright hiss, pink is softer like steady rain, brown is a deep rumble like a distant waterfall.
-- *Here:* pink and brown are the raw material of every layer except the drone. White is only used to make the campfire crackles.
+- *Here:* pink and brown are the raw material of every layer except the drone. White is only used to make short sounds, such as raindrops and campfire crackles.
 
 **Oscillator (sine, triangle)**
 - *Like:* a generator function producing a repeating wave.
@@ -141,17 +141,17 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
-- *Here:* each campfire crackle. They come in small groups, called *flurries*, as in a real fire.
+- *Here:* each campfire crackle. The faint, constant ones are called *embers*, and the louder ones *pops*.
 
 **Chirp, pulse**
 - *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
 - *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
 - *Here:* the cricket layer.
 
-**Movement (`gust`, `drift`, `flicker`, `swell`)**
+**Movement (`gust`, `drift`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
 - *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
-- *Here:* wind, rain, the drone's pitch, the campfire's rumble and the ocean waves (`swell`).
+- *Here:* wind, rain, the drone's pitch and the ocean waves (`swell`).
 - *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position

@@ -8,8 +8,8 @@ export const SAMPLE_RATE = 48000;
 export const MOVEMENT_RATE = 8000;
 /** Chirps are low and stereo, so a lower rate saves memory. */
 export const CHIRP_RATE = 16000;
-/** Raindrops are dull and stereo, so half the usual rate saves memory. */
-export const DROP_RATE = 24000;
+/** Raindrops and crackles are dull and stereo, so half the usual rate saves memory. */
+export const BURST_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
 export const KNOCK_RATE = 8000;
 
@@ -72,7 +72,12 @@ export function noiseLoop(color: 'pink' | 'brown', seconds: number, random: Rand
   return scaleToPeak(out, PEAK);
 }
 
-interface Drop {
+/** A random value, evenly spread on a logarithmic scale, as we hear pitch and length. */
+const between = (low: number, high: number, random: Random) => low * (high / low) ** random();
+
+const fromDecibels = (value: number) => 10 ** (value / 20);
+
+interface Burst {
   frequency: number;
   q: number;
   /** Seconds to fade in, then to die away to about a third. */
@@ -80,17 +85,17 @@ interface Drop {
   decay: number;
 }
 
-/** One sound of a raindrop on glass: a tiny burst of noise around one frequency, too rough to have a clear pitch. */
-export function drop({ frequency, q, attack, decay }: Drop, random: Random): Samples {
-  const out = new Float32Array(Math.ceil((attack + decay * 5) * DROP_RATE));
-  const angle = (2 * Math.PI * frequency) / DROP_RATE;
+/** Part of a raindrop or a crackle: a tiny burst of noise around one frequency, too rough to have a clear pitch. */
+export function burst({ frequency, q, attack, decay }: Burst, random: Random): Samples {
+  const out = new Float32Array(Math.ceil((attack + decay * 5) * BURST_RATE));
+  const angle = (2 * Math.PI * frequency) / BURST_RATE;
   const alpha = Math.sin(angle) / (2 * q);
   const pass = alpha / (1 + alpha);
   const back1 = (2 * Math.cos(angle)) / (1 + alpha);
   const back2 = (1 - alpha) / (1 + alpha);
   const gain = 1 / Math.sqrt(2 * pass); // equally loud whatever the width
-  const attackStep = Math.exp(-1 / (attack * DROP_RATE));
-  const decayStep = Math.exp(-1 / (decay * DROP_RATE));
+  const attackStep = Math.exp(-1 / (attack * BURST_RATE));
+  const decayStep = Math.exp(-1 / (decay * BURST_RATE));
   let missing = 1; // share of the fade-in still to come
   let level = 1;
   let in1 = 0;
@@ -116,27 +121,26 @@ export function drop({ frequency, q, attack, decay }: Drop, random: Random): Sam
  * Drops that run past the end wrap to the start.
  */
 export function dropLoop(seconds: number, perSecond: number, random: Random): { left: Samples; right: Samples } {
-  const length = Math.round(seconds * DROP_RATE);
+  const length = Math.round(seconds * BURST_RATE);
   const left = new Float32Array(length);
   const right = new Float32Array(length);
   const add = (out: Samples, start: number, samples: Samples, level: number) => {
     for (let i = 0; i < samples.length; i++) out[(start + i) % length] += samples[i] * level;
   };
-  const between = (low: number, high: number) => low * (high / low) ** random();
   const flutter = movementLoop(seconds, 0.12, 0.9, random);
 
   for (let count = 0; count < seconds * perSecond; count++) {
     const start = Math.floor(random() * length);
     const bell = (random() + random() + random() - 1.5) * 2; // mostly near 0, rarely beyond ±2
-    const swell = flutter[Math.floor((start / DROP_RATE) * MOVEMENT_RATE)];
-    const level = 10 ** ((2.5 * bell + 3 * swell) / 20);
+    const swell = flutter[Math.floor((start / BURST_RATE) * MOVEMENT_RATE)];
+    const level = fromDecibels(2.5 * bell + 3 * swell);
     const place = random() - 0.5;
-    const tick = { frequency: between(900, 2200), q: 0.85, attack: 0.0004, decay: 0.0035 * (0.5 + random()) };
+    const tick = { frequency: between(900, 2200, random), q: 0.85, attack: 0.0004, decay: 0.0035 * (0.5 + random()) };
     // Separate noise in each ear makes the pane sound wide.
-    add(left, start, drop(tick, random), level * Math.sqrt((1 - place) / 2));
-    add(right, start, drop(tick, random), level * Math.sqrt((1 + place) / 2));
+    add(left, start, burst(tick, random), level * Math.sqrt((1 - place) / 2));
+    add(right, start, burst(tick, random), level * Math.sqrt((1 + place) / 2));
     if (random() < 0.16) {
-      const knock = drop({ frequency: between(270, 560), q: 1.6, attack: 0.001, decay: 0.02 + random() * 0.03 }, random);
+      const knock = burst({ frequency: between(270, 560, random), q: 1.6, attack: 0.001, decay: 0.02 + random() * 0.03 }, random);
       add(left, start, knock, level * 0.32 * (1 - place * 0.4));
       add(right, start, knock, level * 0.32 * (1 + place * 0.4));
     }
@@ -207,18 +211,51 @@ function resonator(omega: number): (input: number) => number {
   };
 }
 
-/** One campfire crackle: a tiny burst of noise that rings briefly at a random pitch. */
-export function crackle(random: Random): Samples {
-  const pitch = 700 * (3200 / 700) ** random();
-  const decay = 0.001 + random() * 0.005;
-  const ring = resonator((2 * Math.PI * pitch) / SAMPLE_RATE);
-  const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SAMPLE_RATE;
-    const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0003)) * Math.exp(-t / decay);
-    out[i] = ring(burst) * Math.min(1, (out.length - i) / 200); // always end at silence
+interface Stereo {
+  left: Samples;
+  right: Samples;
+}
+
+/** Adds a crackle somewhere between left and right: a little louder and sooner in the nearer ear. */
+function placeCrackle({ left, right }: Stereo, start: number, crackle: Samples, level: number, random: Random): void {
+  const side = random() * 2 - 1;
+  const add = (out: Samples, delay: number, gain: number) => {
+    for (let i = 0; i < crackle.length; i++) out[(start + delay + i) % out.length] += crackle[i] * gain;
+  };
+  add(left, Math.round(Math.max(0, side) * 7), level * fromDecibels(-3 * side));
+  add(right, Math.round(Math.max(0, -side) * 7), level * fromDecibels(3 * side));
+}
+
+function crackle(random: Random): Samples {
+  const frequency = between(1400, 5000, random);
+  return burst({ frequency, q: 0.5, attack: 0.0001, decay: between(0.001, 0.007, random) }, random);
+}
+
+/**
+ * The faint, constant ticking of a fire. There are too many ticks to schedule one by one without wasting battery.
+ * Ticks that run past the end wrap to the start.
+ */
+export function emberLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = Math.floor(random() * length);
+    placeCrackle(out, start, crackle(random), fromDecibels(12 * random() ** 1.4 - 22), random);
   }
-  return scaleToPeak(out, 1);
+  return out;
+}
+
+/** A crackle loud enough to stand out, with a small thump under it. */
+export function pop(random: Random): Stereo {
+  const length = Math.ceil(0.07 * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  const thump = burst({ frequency: between(220, 700, random), q: 0.8, attack: 0.0004, decay: 0.006 }, random);
+  const snap = crackle(random);
+  const mixed = new Float32Array(Math.max(thump.length, snap.length));
+  snap.forEach((value, i) => (mixed[i] += value));
+  thump.forEach((value, i) => (mixed[i] += value * 0.3));
+  placeCrackle(out, 0, mixed, 1, random);
+  return out;
 }
 
 /** The pulses of a snowy tree cricket, averaged over 37 chirps of a recording: 2, then 3, then 3. */
@@ -406,14 +443,18 @@ function toBuffer(sampleRate: number, ...channels: Samples[]): AudioBuffer {
 /** Generates every raw sound. Needs no AudioContext, so it can run before the first user gesture. */
 export function createSharedBuffers(random: Random): SharedBuffers {
   const rain = dropLoop(30, 430, random);
+  const fire = emberLoop(30, 9, random);
   const buffers = {
     pink: toBuffer(SAMPLE_RATE, noiseLoop('pink', 10, random)),
     brown: toBuffer(SAMPLE_RATE, noiseLoop('brown', 10, random)),
-    drops: toBuffer(DROP_RATE, rain.left, rain.right),
+    drops: toBuffer(BURST_RATE, rain.left, rain.right),
     gust: toBuffer(MOVEMENT_RATE, movementLoop(120, 2, 7, random)),
     drift: toBuffer(MOVEMENT_RATE, movementLoop(120, 4, 14, random)),
-    flicker: toBuffer(MOVEMENT_RATE, movementLoop(60, 0.3, 1.6, random)),
-    snaps: Array.from({ length: 64 }, () => toBuffer(SAMPLE_RATE, crackle(random))),
+    embers: toBuffer(BURST_RATE, fire.left, fire.right),
+    pops: Array.from({ length: 96 }, () => {
+      const { left, right } = pop(random);
+      return toBuffer(BURST_RATE, left, right);
+    }),
     // Last, so that a seed still gives the same sounds above as before.
     swell: toBuffer(MOVEMENT_RATE, swellLoop(120, random)),
   };

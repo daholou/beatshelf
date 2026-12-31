@@ -8,7 +8,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   rain: 'Soft rain on a window, heard from inside: a dense, wide patter that gently swells and thins. Not a leaky pipe, not a crackling fire, and no hiss.',
   brown: 'A deep, even rumble. No bump that comes back regularly.',
   wind: 'Air moving outside, with slow gusts. Not a whistle or a pipe.',
-  crackle: 'Soft crackles over a low fire, with no pattern that comes back.',
+  crackle: 'Soft crackles and a few gentle pops, with no pattern that comes back. No roar: Deep Rumble makes that. Not rain, and no static.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
   ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
   crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',

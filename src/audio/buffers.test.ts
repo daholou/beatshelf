@@ -1,16 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { loopJoin, peak, rms } from '../audition/analysis.ts';
-import { CHIRP_RATE, chirp, chirpLoop, crackle, drop, dropLoop, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, swellLoop, trackLoop } from './buffers.ts';
+import { CHIRP_RATE, burst, chirp, chirpLoop, dropLoop, emberLoop, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, pop, swellLoop, trackLoop } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const crickets = chirpLoop(20, createRandom(7));
 const rain = dropLoop(2, 430, createRandom(5));
+const fire = emberLoop(5, 9, createRandom(9));
 
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
   brown: noiseLoop('brown', 2, createRandom(2)),
   dropsLeft: rain.left,
   dropsRight: rain.right,
+  embersLeft: fire.left,
+  embersRight: fire.right,
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
   swell: swellLoop(60, createRandom(6)),
   chirpsLeft: crickets.left,
@@ -114,19 +117,30 @@ test('crickets take turns without overlapping, also across the loop join', () =>
 
 const heavyKnock = (random: () => number) => knock(1, random);
 
-test.each([['crackle', crackle], ['knock', heavyKnock]])('a %s peaks at 1, fades in, and ends in silence', (_name, make) => {
+test('a knock peaks at 1, fades in, and ends in silence', () => {
   for (let seed = 0; seed < 20; seed++) {
-    const samples = make(createRandom(seed));
+    const samples = heavyKnock(createRandom(seed));
     expect(peak(samples)).toBeCloseTo(1, 5);
     expect(Math.abs(samples[0])).toBe(0);
     expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.01);
   }
 });
 
-test('a raindrop starts and ends in silence, at any pitch and length', () => {
+test('a pop starts and ends in silence, in both ears', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    for (const samples of Object.values(pop(createRandom(seed)))) {
+      expect(samples.every(Number.isFinite)).toBe(true);
+      expect(peak(samples)).toBeGreaterThan(0.1);
+      expect(samples[0]).toBe(0);
+      expect(samples[samples.length - 1]).toBe(0);
+    }
+  }
+});
+
+test('a burst starts and ends in silence, at any pitch and length', () => {
   for (const frequency of [270, 900, 2200]) {
     for (const decay of [0.002, 0.05]) {
-      const samples = drop({ frequency, q: 1.6, attack: 0.001, decay }, createRandom(1));
+      const samples = burst({ frequency, q: 1.6, attack: 0.001, decay }, createRandom(1));
       expect(samples.every(Number.isFinite)).toBe(true);
       expect(peak(samples)).toBeGreaterThan(0.05);
       expect(Math.abs(samples[0])).toBe(0);
@@ -157,6 +171,6 @@ test('strong train knocks are evenly spaced, with short pauses, also across the 
 });
 
 test('the same seed gives the same sound, another seed does not', () => {
-  expect(crackle(createRandom(7))).toEqual(crackle(createRandom(7)));
-  expect(crackle(createRandom(7))).not.toEqual(crackle(createRandom(8)));
+  expect(pop(createRandom(7))).toEqual(pop(createRandom(7)));
+  expect(pop(createRandom(7))).not.toEqual(pop(createRandom(8)));
 });

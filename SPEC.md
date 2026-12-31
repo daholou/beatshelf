@@ -109,15 +109,15 @@ export interface SharedBuffers {
   drops: AudioBuffer;
   gust: AudioBuffer;
   drift: AudioBuffer;
-  flicker: AudioBuffer;
   swell: AudioBuffer;
   chirps: AudioBuffer;
   knocks: AudioBuffer;
-  snaps: AudioBuffer[];
+  embers: AudioBuffer;
+  pops: AudioBuffer[];
 }
 ```
 
-All are mono, except `chirps` and `drops`, and generated once before the first sound. All loop except `snaps`.
+All are mono, except `chirps`, `drops`, `embers` and `pops`, and generated once before the first sound. All loop except `pops`.
 
 - **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
 - **Drops** (`drops`): 30 s in stereo at 24000 Hz, 430 drops per second at random times. The values started from measurements of a free-license recording made behind a window (Freesound 648529), which is not in the repository. Drops that run past the end wrap to the start, and the loop is not scaled to a peak.
@@ -126,7 +126,7 @@ All are mono, except `chirps` and `drops`, and generated once before the first s
   - **Knock**, on 16% of drops: 270–560 Hz, Q 1.6, fading in over 1 ms, with a 20–50 ms time constant, at 0.32 times the level of the tick. Both ears get the same noise.
   - **Level:** varies from drop to drop by about ±2.5 dB, and by up to ±3 dB with a movement that changes every 0.12–0.9 s, so the patter swells and thins.
   - **Place:** a random pan between −0.5 and 0.5. Knocks follow it only slightly.
-- **Movement** (`gust`, `drift`, `flicker`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`), 4–14 s (`drift`) or 0.3–1.6 s (`flicker`). `gust` and `drift` last 120 s, `flicker` 60 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
+- **Movement** (`gust`, `drift`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`) or 4–14 s (`drift`). Both last 120 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
 - **Waves** (`swell`): a movement between 0 and 1, 120 s long at 8000 Hz. One wave every 7–13 s. Each rises for 30–40% of its length to a random height between 0.45 and 1, then falls more slowly to between 0 and 0.12. It starts and ends at 0.
 - **Chirps** (`chirps`): 120 s in stereo at 16000 Hz, with three snowy tree crickets. The values were measured in a free-license recording (iNaturalist observation 138620863), which is not in the repository.
   - **Places:** middle (level 1), left (pan −0.7, level 0.6, 7% slower and lower) and right (pan 0.7, level 0.5, 7% faster and higher).
@@ -143,7 +143,11 @@ All are mono, except `chirps` and `drops`, and generated once before the first s
   - **Wheels:** four knocks per joint, at 0, 0.165, 1.05 and 1.215 s, with pitch factors 1.12, 0.92, 0.9 and 0.75, and levels 0.7, 1, 0.25 and 0.35. Each joint has a random strength of 0.65–1, and the timing and level of each knock vary slightly.
   - **Knock:** five bursts of noise, each through a resonator (Q 1.5) at 95, 170, 270, 400 and 600 Hz (±5%), with peaks of 0.55, 0.8, 1, 0.6 and 0.22, and decay time constants of 70, 50, 40, 30 and 20 ms. They fade in over about 6 ms. The sum is scaled to a peak of 1.
   - Knocks that run past the end wrap to the start.
-- **Crackles** (`snaps`): 64 separate one-shot sounds. Each is white noise that fades in over about 0.3 ms and dies away with a 1–6 ms time constant, passed through a resonator (Q 1.5) at a random pitch between 700 and 3200 Hz (evenly spread on a logarithmic scale), then scaled to a peak of 1.
+- **Crackles** (`embers`, `pops`): both in stereo at 24000 Hz. The values started from measurements of a free-license recording made close to a campfire (Freesound 729396), which is not in the repository.
+  - **Crackle:** white noise that fades in over 0.1 ms and dies away with a 1–7 ms time constant, passed through a bandpass filter (Q 0.5) at a random frequency between 1400 and 5000 Hz. Both ranges are evenly spread on a logarithmic scale.
+  - **Place:** random between left and right. The nearer ear hears it up to 3 dB louder and 0.3 ms sooner, the other up to 3 dB quieter.
+  - **`embers`:** a 30 s loop of faint crackles, 9 per second at random times. Their level is `12 * r ** 1.4 - 22` dB, where `r` is a new random number from 0 to 1. Those that run past the end wrap to the start.
+  - **`pops`:** 96 separate one-shot sounds. Each is a crackle plus a small thump at 0.3 times its level: the same kind of noise at 220–700 Hz, Q 0.8, fading in over 0.4 ms, with a 6 ms time constant.
 
 **Doubled loop.** Where section 4 says "doubled", play the buffer through two looping sources at speeds 1 and 0.83, from different offsets, each at gain 0.7. The exact combination takes about 17 minutes to return. Each loop still repeats on its own, so this hides the repetition rather than removing it. If a loop is ever noticeable, use a longer buffer.
 
@@ -151,14 +155,14 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain and Campfire, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, and Night Crickets and Train Tracks, chosen on 2026-12-30. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
 | `rain` | Soft Rain | Rain on a window, heard from inside: a dense, soft patter over a faint wash. Details below. |
 | `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
 | `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
-| `crackle` | Campfire | Soft crackles in small flurries over a low, flickering rumble. Details below. |
+| `crackle` | Campfire | Soft crackles with a few gentle pops. Details below. |
 | `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
 | `ocean` | Ocean Waves | Slow waves of noise, each followed by a soft hiss of foam. Details below. |
 | `crickets` | Night Crickets | `chirps` → lowpass at 5000 Hz, Q −3 → gain 0.15. |
@@ -173,13 +177,13 @@ It was chosen by ear on 2026-12-31 over two other versions: one closer to the re
 
 Web Audio reads Q in decibels for lowpass and highpass filters, so negative values are valid there. For bandpass it is a plain ratio. Filters listed without a Q use 1.
 
-**Campfire** mixes two parts:
+**Campfire.** `embers` (doubled) and scheduled `pops` → lowpass at 4500 Hz, Q −3 → gain 0.258.
 
-- **Crackles:** scheduled `snaps` → lowpass at 4000 Hz, Q −3 → gain 0.73.
-  - About 2 flurries per second, at random times (exponential gaps, average 0.5 s).
-  - Each flurry has `1 + floor(6 * r²)` crackles, 10–100 ms apart, where `r` is a new random number from 0 to 1.
-  - Flurry level: `0.15 + 0.85 * r³`. Each crackle multiplies that by a random 0.3–1.
-- **Rumble:** brown noise (doubled) → lowpass at 350 Hz, Q −3 → gain 0.7, moved by ±0.3 with `flicker` → gain 0.3.
+- About 4 pops per second, at random times (exponential gaps, average 0.25 s).
+- Pop level: a random number of decibels above the faintest pop (exponential, average 6 dB). Only 40% of what exceeds 5 dB counts, and it stops at 10 dB, which is a gain of 1. So most pops are faint, a few are loud, and none is startling.
+- The faint crackles are in a loop because scheduling each one would waste battery.
+
+The crackles were chosen by ear on 2026-12-31 over two other versions: one closer to the recording, with brighter crackles and stronger pops, and one with the crackles further back. All three also had the low roar and faint hiss of the recording. The roar hid Deep Rumble and Night Wind so well that muting them in the preset made no audible difference. Both were therefore removed on the same day: in the preset, Deep Rumble makes the roar and Night Wind the air around the fire. A version that kept a very faint, flickering roar was rejected.
 
 **Warm Drone.** Keep the triangle quiet. At equal levels the two 110 Hz tones almost cancel each other every few seconds, which makes a tiring pulse.
 
@@ -196,9 +200,9 @@ Web Audio reads Q in decibels for lowpass and highpass filters, so negative valu
 
 It was chosen over a calmer, duller version and one with two overlapping sets of waves.
 
-Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, and those of Night Crickets and Train Tracks on 2026-12-30: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
+Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, those of Night Crickets and Train Tracks on 2026-12-30, and that of Campfire on 2026-12-31, raised from measurements after its roar was removed: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
 
-**Campfire scheduling.** The comparison page played crackles from a 40 s loop. The app schedules them live with the same rules, so the pattern never repeats. The live version was approved by ear on 2026-12-26. Flurries are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed flurries.
+**Campfire scheduling.** The pops are scheduled live, so their pattern never repeats. They are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed pops.
 
 **Adding a layer later** takes one generator file, one entry in the layer list, and its trim. It must not need changes to the engine, the strip, or the URL version (see section 6).
 
@@ -207,7 +211,7 @@ Each layer ends in a fixed **trim** gain, set in the layer list, so all layers s
 A development-only page, `audition.html`, for telling a bug from a matter of taste. `npm run dev` serves it, and the production build leaves it out.
 
 - **Isolate:** play one layer alone, at each stage: raw source, parts of the recipe, finished layer, and as in the app (through the channel strip).
-- **Compare:** switch between two versions of a recipe while they play, matched in loudness. Near-silent moments don't count, or a sound with long gaps would be made too loud. The louder version always seems better, so an unmatched comparison misleads. Other versions are listed in `src/audition/variants.ts`; remove them once decided.
+- **Compare:** switch between two versions of a recipe while they play, matched in loudness, measured in each ear. Near-silent moments don't count, or a sound with long gaps would be made too loud. The louder version always seems better, so an unmatched comparison misleads. Other versions are listed in `src/audition/variants.ts`; remove them once decided.
 - **Balance:** play all layers together at the same volume setting and adjust each one, to find the trims.
 - **Repeat:** use a fixed random seed, so a problem can be reproduced exactly.
 - **Check:** render each layer with `OfflineAudioContext` and report pass or fail:
@@ -293,13 +297,13 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Campfire and Night Shore were approved by ear on 2026-12-29, those of Library Rain set on 2026-12-31, and those of Summer Night and Midnight Train (with Train Tracks) on 2026-12-30: don't change them without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Night Shore were approved by ear on 2026-12-29, those of Summer Night on 2026-12-30, and those of Library Rain, Campfire and Midnight Train set on 2026-12-31, so that the three are about equally loud on headphones: don't change them without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
 | Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.35` |
-| Midnight Train | `midnight` | `brown 0.6`, `wind 0.2`, `drone 0.25`, `train 0.5` |
-| Campfire | `ember` | `crackle 0.7`, `wind 0.2`, `brown 0.15` |
+| Midnight Train | `midnight` | `brown 0.5`, `wind 0.2`, `drone 0.25`, `train 0.5` |
+| Campfire | `ember` | `crackle 0.7`, `wind 0.3`, `brown 0.45` |
 | Night Shore | `moss` | `ocean 0.65`, `wind 0.15`, `brown 0.2` |
 | Summer Night | `moss` | `crickets 0.45`, `wind 0.3`, `brown 0.3` |
 

@@ -59,15 +59,27 @@ export async function measureMatchingGains(
   seed: number,
 ): Promise<Record<string, number>> {
   const names = viewNames(layer, buffers);
-  const ctx = new OfflineAudioContext(names.length, MEASURE_SEC * MEASURE_RATE, MEASURE_RATE);
-  const merger = new ChannelMergerNode(ctx, { numberOfInputs: names.length });
+  // Two channels per view: adding the ears together would make wide sounds seem quieter than they are.
+  const channels = names.length * 2;
+  const ctx = new OfflineAudioContext(channels, MEASURE_SEC * MEASURE_RATE, MEASURE_RATE);
+  const merger = new ChannelMergerNode(ctx, { numberOfInputs: channels });
   merger.connect(ctx.destination);
   const { generators, nodes } = createViews(layer, ctx, buffers, seed);
-  names.forEach((name, i) => connectHearingFilter(ctx, nodes[name]).connect(merger, 0, i));
+  names.forEach((name, i) => {
+    const stereo = new GainNode(ctx, { channelCount: 2, channelCountMode: 'explicit' });
+    const ears = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
+    connectHearingFilter(ctx, nodes[name]).connect(stereo).connect(ears);
+    ears.connect(merger, 0, i * 2);
+    ears.connect(merger, 1, i * 2 + 1);
+  });
   for (const generator of generators) generator.start(0);
   const rendered = await ctx.startRendering();
+  const levelOf = (channel: number) => loudness(rendered.getChannelData(channel), MEASURE_RATE);
   return Object.fromEntries(
-    names.map((name, i) => [name, MATCHED_LEVEL / (loudness(rendered.getChannelData(i), MEASURE_RATE) || 1)]),
+    names.map((name, i) => {
+      const bothEars = Math.hypot(levelOf(i * 2), levelOf(i * 2 + 1)) / Math.SQRT2;
+      return [name, MATCHED_LEVEL / (bothEars || 1)];
+    }),
   );
 }
 

@@ -15,7 +15,7 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   rain: [80, 3000],
   brown: [20, 400],
   wind: [80, 2000],
-  crackle: [20, 3500],
+  crackle: [200, 6000],
   drone: [40, 300],
   ocean: [40, 4000],
   crickets: [1800, 2600],
@@ -34,7 +34,7 @@ export async function runChecks(buffers: SharedBuffers, seed: number): Promise<C
   const results: CheckResult[] = [];
   const add = (name: string, passed: boolean, detail: string) => results.push({ name, passed, detail });
 
-  const { snaps: _oneShots, ...loops } = buffers;
+  const { pops: _oneShots, ...loops } = buffers;
   for (const [name, buffer] of Object.entries(loops)) {
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => loopJoin(buffer.getChannelData(i)));
     const { jump, largestInside } = channels.reduce((a, b) => (b.jump / b.largestInside > a.jump / a.largestInside ? b : a));
