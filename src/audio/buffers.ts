@@ -181,19 +181,46 @@ export function movementLoop(seconds: number, min: number, max: number, random: 
   return glideThrough(points);
 }
 
-/** Ocean waves between 0 and 1, one every 7 to 13 seconds. Each rises faster than it falls. */
-export function swellLoop(seconds: number, random: Random): Samples {
-  const points: Point[] = [{ time: 0, value: 0 }];
+/**
+ * Slow ocean waves between 0 (quiet water) and 1 (the biggest wave), one every 7.5 to 16 seconds, as each ear
+ * hears them. A wave breaks along the beach, so it comes sooner and a little stronger in one ear.
+ */
+export function swellLoop(seconds: number, random: Random): Stereo {
+  const vary = (value: number, by: number) => value * (1 - by + 2 * by * random());
+  const left: Point[] = [{ time: 0, value: 0 }];
+  const right: Point[] = [{ time: 0, value: 0 }];
   let start = 0;
   while (start < seconds) {
-    let end = start + 7 + random() * 6;
-    if (seconds - end < 7) end = seconds; // no room for another wave
-    const crest = start + (end - start) * (0.3 + 0.1 * random());
-    points.push({ time: crest, value: 0.45 + 0.55 * random() });
-    points.push({ time: end, value: end === seconds ? 0 : 0.12 * random() });
+    let end = start + 7.5 + 8.5 * random();
+    if (seconds - end < 7.5) end = seconds; // no room for another wave
+    const rise = vary(3, 0.2);
+    const crest = vary(1.2, 0.3);
+    const fall = vary(4, 0.15);
+    const fit = Math.min(1, (end - start - 1) / (rise + crest + fall)); // shorten a wave that would reach the next one
+    const height = 0.7 + 0.3 * random();
+    const side = random() * 2 - 1;
+    const stir = 0.1 + 0.25 * random();
+    const rest = start === 0 ? 0 : 0.08 * random();
+    const add = (points: Point[], near: number) => {
+      const from = start + 0.45 - 0.4 * near;
+      const top = from + rise * fit;
+      const drop = top + crest * fit;
+      const calm = drop + fall * fit;
+      const peak = Math.min(1, height * (1 + 0.13 * near));
+      points.push({ time: from, value: rest });
+      points.push({ time: top, value: peak * 0.94 });
+      points.push({ time: (top + drop) / 2, value: peak * 0.98 });
+      points.push({ time: drop, value: peak * 0.9 });
+      points.push({ time: calm, value: rest });
+      // The water stirs a little during a long calm.
+      if (end - calm > 1.6) points.push({ time: (calm + end) / 2, value: stir });
+      if (end === seconds) points.push({ time: end, value: 0 });
+    };
+    add(left, -side);
+    add(right, side);
     start = end;
   }
-  return glideThrough(points);
+  return { left: glideThrough(left), right: glideThrough(right) };
 }
 
 /** A filter that rings briefly around one pitch. `omega` is that pitch in radians per sample. */
@@ -556,12 +583,12 @@ export function createSharedBuffers(random: Random): SharedBuffers {
       const { left, right } = pop(random);
       return toBuffer(BURST_RATE, left, right);
     }),
-    // Last, so that a seed still gives the same sounds above as before.
-    swell: toBuffer(MOVEMENT_RATE, swellLoop(120, random)),
   };
+  const waves = swellLoop(120, random);
   const { left, right } = chirpLoop(120, random);
   const chirps = toBuffer(CHIRP_RATE, left, right);
   const knocks = toBuffer(KNOCK_RATE, trackLoop(120, random));
   const breeze = leafLoop(40, 7.9, random);
-  return { ...buffers, chirps, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
+  const swell = toBuffer(MOVEMENT_RATE, waves.left, waves.right);
+  return { ...buffers, swell, chirps, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
 }

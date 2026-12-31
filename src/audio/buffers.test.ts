@@ -7,6 +7,7 @@ const crickets = chirpLoop(20, createRandom(7));
 const rain = dropLoop(2, 430, createRandom(5));
 const fire = emberLoop(5, 9, createRandom(9));
 const breeze = leafLoop(20, 7.9, createRandom(10));
+const waves = swellLoop(60, createRandom(6));
 
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
@@ -16,7 +17,8 @@ const loops = {
   embersLeft: fire.left,
   embersRight: fire.right,
   movement: movementLoop(20, 0.3, 1.6, createRandom(4)),
-  swell: swellLoop(60, createRandom(6)),
+  swellLeft: waves.left,
+  swellRight: waves.right,
   chirpsLeft: crickets.left,
   chirpsRight: crickets.right,
   knocks: trackLoop(20, createRandom(8)),
@@ -63,20 +65,27 @@ test('movement stays between -1 and 1 and starts at 0', () => {
   expect(loops.movement[0]).toBe(0);
 });
 
-test('swell stays between 0 and 1, and its waves are well apart', () => {
+test('waves stay between 0 and 1, are well apart, and never jump, in either ear', () => {
   for (let seed = 0; seed < 20; seed++) {
-    const samples = swellLoop(120, createRandom(seed));
-    expect(samples.length).toBe(120 * MOVEMENT_RATE);
-    const rises: number[] = [];
-    let valid = true;
-    for (let i = 0; i < samples.length; i++) {
-      if (!(samples[i] >= 0 && samples[i] <= 1)) valid = false;
-      if (samples[i - 1] < 0.3 && samples[i] >= 0.3) rises.push(i);
-    }
-    expect(valid).toBe(true);
-    expect(rises.length).toBeGreaterThanOrEqual(120 / 13 - 1);
-    for (let i = 1; i < rises.length; i++) {
-      expect(rises[i] - rises[i - 1]).toBeGreaterThan(4 * MOVEMENT_RATE);
+    for (const samples of Object.values(swellLoop(120, createRandom(seed)))) {
+      expect(samples.length).toBe(120 * MOVEMENT_RATE);
+      const rises: number[] = [];
+      let lowest = 0;
+      let highest = 0;
+      let largestStep = 0;
+      for (let i = 1; i < samples.length; i++) {
+        lowest = Math.min(lowest, samples[i]);
+        highest = Math.max(highest, samples[i]);
+        largestStep = Math.max(largestStep, Math.abs(samples[i] - samples[i - 1]));
+        if (samples[i - 1] < 0.5 && samples[i] >= 0.5) rises.push(i);
+      }
+      expect(lowest).toBeGreaterThanOrEqual(0);
+      expect(highest).toBeLessThanOrEqual(1);
+      expect(largestStep * MOVEMENT_RATE).toBeLessThan(1.5); // no wave rises in less than about a second
+      expect(rises.length).toBeGreaterThanOrEqual(120 / 16 - 1);
+      for (let i = 1; i < rises.length; i++) {
+        expect(rises[i] - rises[i - 1]).toBeGreaterThan(6 * MOVEMENT_RATE);
+      }
     }
   }
 });

@@ -134,10 +134,6 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Hear:* the patter of rain on a window. Each drop is a short *tick*, sometimes with a duller *knock* of the pane. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
 
-**Body and foam**
-- *Hear:* the two parts of an ocean wave: the deep roar as it rises and breaks, then the soft hiss as the water runs back.
-- *Here:* the ocean layer. The foam follows the body a moment later.
-
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.

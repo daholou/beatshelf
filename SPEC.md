@@ -118,7 +118,7 @@ export interface SharedBuffers {
 }
 ```
 
-All are mono, except `chirps`, `drops`, `embers`, `pops` and `leaves`, and generated once before the first sound. All loop except `pops`.
+All are mono, except `swell`, `chirps`, `drops`, `embers`, `pops` and `leaves`, and generated once before the first sound. All loop except `pops`.
 
 - **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
 - **Drops** (`drops`): 30 s in stereo at 24000 Hz, 430 drops per second at random times. The values started from measurements of a free-license recording made behind a window (Freesound 648529), which is not in the repository. Drops that run past the end wrap to the start, and the loop is not scaled to a peak.
@@ -128,7 +128,11 @@ All are mono, except `chirps`, `drops`, `embers`, `pops` and `leaves`, and gener
   - **Level:** varies from drop to drop by about ±2.5 dB, and by up to ±3 dB with a movement that changes every 0.12–0.9 s, so the patter swells and thins.
   - **Place:** a random pan between −0.5 and 0.5. Knocks follow it only slightly.
 - **Movement** (`gust`, `drift`): slow, irregular change between −1 and 1. They control settings and are never heard directly. Each glides smoothly to a new random value every 2–7 s (`gust`) or 4–14 s (`drift`). Both last 120 s. They start and end at 0, and a sample rate of 8000 Hz is enough.
-- **Waves** (`swell`): a movement between 0 and 1, 120 s long at 8000 Hz. One wave every 7–13 s. Each rises for 30–40% of its length to a random height between 0.45 and 1, then falls more slowly to between 0 and 0.12. It starts and ends at 0.
+- **Waves** (`swell`): a movement between 0 (quiet water) and 1 (the biggest wave), 120 s long, in stereo at 8000 Hz: one side per ear. It starts and ends at 0.
+  - **Timing:** one wave every 7.5–16 s. It rises for 3 s (±20%), stays near its crest for 1.2 s (±30%), and falls for 4 s (±15%). A wave that would reach the next one is shortened to fit.
+  - **Height:** random, between 0.7 and 1. Between waves, the level rests at 0–0.08.
+  - **Along the beach:** each wave has a random side. It comes up to 0.4 s sooner and 13% higher in that ear, and as much later and lower in the other, but never above 1.
+  - **Calm:** when more than 1.6 s of quiet water remains, it stirs once, up to 0.1–0.35.
 - **Chirps** (`chirps`): 120 s in stereo at 16000 Hz, with three snowy tree crickets. The values were measured in a free-license recording (iNaturalist observation 138620863), which is not in the repository.
   - **Places:** middle (level 1), left (pan −0.7, level 0.6, 7% slower and lower) and right (pan 0.7, level 0.5, 7% faster and higher).
   - **Call:** one of them, chosen at random but never the one that sang last, chirps 6 to 10 times, once every 0.564 s, give or take 8%.
@@ -163,7 +167,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain, Campfire and Night Wind, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, Night Crickets and Train Tracks, chosen on 2026-12-30, and Palm Leaves, chosen on 2026-12-31. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Night Crickets and Train Tracks, chosen on 2026-12-30, and Soft Rain, Campfire, Night Wind, Palm Leaves and Ocean Waves, chosen on 2026-12-31. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
@@ -172,7 +176,7 @@ The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except
 | `wind` | Night Wind | Soft, deep air with long, calm gusts. Details below. |
 | `crackle` | Campfire | Soft crackles with a few gentle pops. Details below. |
 | `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
-| `ocean` | Ocean Waves | Slow waves of noise, each followed by a soft hiss of foam. Details below. |
+| `ocean` | Ocean Waves | Long, calm waves of noise that break along the beach, with quiet water between them. Details below. |
 | `crickets` | Night Crickets | `chirps` → lowpass at 5000 Hz, Q −3 → gain 0.15. |
 | `train` | Train Tracks | `knocks` → lowpass at 700 Hz, Q −3 → gain 0.63. |
 | `palm` | Palm Leaves | `leaves` (doubled) → lowpass at 4000 Hz, Q −3 → gain 0.104, moved by ±0.031 with `drift`. |
@@ -220,12 +224,13 @@ The slow, long gusts, the width and the tone started from measurements of a free
 
 It contains no wind, because Night Wind already makes that.
 
-**Ocean Waves** mixes two parts, both made from the same pink noise (doubled) and driven by `swell`:
+**Ocean Waves** is one noise moved by `swell` → gain 0.645. Each ear has its own chain, driven by its own side of `swell`:
 
-- **Body:** highpass at 60 Hz, Q −3 → lowpass at 350 Hz, Q −3 → gain 0.12. A full wave adds 900 Hz to the filter and 0.6 to the gain, so bigger waves are also brighter.
-- **Foam:** highpass at 1200 Hz, Q −3 → lowpass at 3500 Hz, Q −3 → gain 0. A full wave adds 0.3 to the gain, 1.4 s after the body.
+- **Noise:** pink noise at speed 1 and gain 0.88, the same in both ears, plus its own at gain 0.47, at speed 0.93 (left) or 0.81 (right).
+- **Tone:** highpass at 110 Hz, Q −3 → lowpass at 1200 Hz, Q −3. A full wave raises the lowpass by 400 cents, so bigger waves are also a little brighter.
+- **Wave:** a gain of `17 * (s - 1)` dB, with `s` as the swell from 0 to 1.
 
-It was chosen over a calmer, duller version and one with two overlapping sets of waves.
+The shape, tone and width started from measurements of a free-license recording of a beach (Freesound 531015), which is not in the repository. Its low rumble was left out. The version was chosen by ear on 2026-12-31 over the earlier waves (the same in both ears, with a separate hiss of foam after each wave), one closer to the recording, with a brighter, quicker wave every 3.5–8.5 s, and a softer, duller one. It is about as loud as the waves it replaced.
 
 Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, those of Night Crickets and Train Tracks on 2026-12-30, and that of Campfire on 2026-12-31, raised from measurements after its roar was removed. That of Palm Leaves was set from measurements on the same day, to match Soft Rain: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
 
@@ -324,14 +329,14 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Night Shore were approved by ear on 2026-12-29, those of Summer Night on 2026-12-30, and those of Library Rain, Campfire and Midnight Train set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day. With the new Night Wind, the wind was then raised in Campfire (from 0.3) and Palm Breeze (from 0.2), where it could hardly be heard, and both were approved by ear: don't change them without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Summer Night were approved by ear on 2026-12-30, and those of Library Rain, Campfire and Midnight Train set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day. With the new Night Wind, the wind was then raised in Campfire (from 0.3) and Palm Breeze (from 0.2), where it could hardly be heard, and both were approved by ear. With the new Ocean Waves, the wind (from 0.15) and the rumble (from 0.2) were raised in Night Shore, because the waves hid them, to volumes chosen by the maintainer on 2027-01-01. Don't change any of these volumes without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
 | Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.35` |
 | Midnight Train | `midnight` | `brown 0.5`, `wind 0.2`, `drone 0.25`, `train 0.5` |
 | Campfire | `ember` | `crackle 0.7`, `wind 0.35`, `brown 0.45` |
-| Night Shore | `moss` | `ocean 0.65`, `wind 0.15`, `brown 0.2` |
+| Night Shore | `moss` | `ocean 0.65`, `wind 0.35`, `brown 0.3` |
 | Summer Night | `moss` | `crickets 0.45`, `wind 0.3`, `brown 0.3` |
 | Palm Breeze | `moss` | `palm 0.6`, `wind 0.35` |
 

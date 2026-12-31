@@ -10,7 +10,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   wind: 'Soft, deep air outside, with long, calm gusts. Not a whistle or a pipe, not waves, and not a passing car.',
   crackle: 'Soft crackles and a few gentle pops, with no pattern that comes back. No roar: Deep Rumble makes that. Not rain, and no static.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
-  ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
+  ocean: 'Long, calm waves that rise, break along the beach and run back, with quiet water between them. No regular rhythm, not wind or passing cars, and no harsh hiss.',
   crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',
   train: 'Soft, dull knocks from under the floor of a sleeper carriage. Not a drum, not a heartbeat, and nothing sharp.',
   palm: 'A light breeze in dry, stiff palm leaves: a soft, slow rustle. Not rain, no waves that come and go, and not a plain hiss.',
