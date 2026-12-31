@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets, the rain and the campfire are stereo from the start: the crickets sit in different places, the raindrops land all over the window, and the crackles come from all over the fire.
+- *Here:* most sounds are mono, and panning turns them into stereo. The crickets, the rain, the campfire, the palm leaves and the wind are stereo from the start: the crickets sit in different places, the raindrops land all over the window, the crackles come from all over the fire, and the leaves and the wind surround you.
 
 ## Loudness
 

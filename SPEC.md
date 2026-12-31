@@ -163,13 +163,13 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain and Campfire, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, Night Crickets and Train Tracks, chosen on 2026-12-30, and Palm Leaves, chosen on 2026-12-31. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Soft Rain, Campfire and Night Wind, chosen on 2026-12-31, Ocean Waves, chosen on 2026-12-29, Night Crickets and Train Tracks, chosen on 2026-12-30, and Palm Leaves, chosen on 2026-12-31. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
 | `rain` | Soft Rain | Rain on a window, heard from inside: a dense, soft patter over a faint wash. Details below. |
 | `brown` | Deep Rumble | Brown noise (doubled) → lowpass at 220 Hz. |
-| `wind` | Night Wind | Pink noise (doubled) → bandpass at 400 Hz, Q 0.8 → gain 0.75. `gust` moves the filter by ±180 Hz and the gain by ±0.25 together, so stronger gusts are also brighter. |
+| `wind` | Night Wind | Soft, deep air with long, calm gusts. Details below. |
 | `crackle` | Campfire | Soft crackles with a few gentle pops. Details below. |
 | `drone` | Warm Drone | Sines at 110 Hz and 55 Hz, plus a triangle at 110 Hz with gain 0.2 → lowpass at 400 Hz. The triangle is detuned by 5 cents, and `drift` moves that by ±4 cents. |
 | `ocean` | Ocean Waves | Slow waves of noise, each followed by a soft hiss of foam. Details below. |
@@ -201,6 +201,15 @@ The crackles were chosen by ear on 2026-12-31 over two other versions: one close
 **To revisit.** Night Crickets and Summer Night were approved on 2026-12-30 as working as intended, but the result does not feel the way the maintainer envisioned. They will be reworked later or dropped entirely. Dropping them must not break links that contain `crickets`.
 
 **Train Tracks.** Soft, dull knocks heard from inside a sleeper carriage: "ta-dum", then a fainter one, as if from the next carriage. The pattern was chosen by ear on 2026-12-30 over a plain "ta-dum", a double one, and a single thud. The pauses were then halved. The knocks are lower and start more gently than in the recording, which felt a little aggressive. There is no rolling noise in it, because Deep Rumble already makes that.
+
+**Night Wind** mixes two parts, both made from the same stereo noise → gain 0.71:
+
+- **Noise:** each ear gets pink noise at speed 1 and gain 0.6, the same in both, plus its own at gain 0.8, at speed 0.93 (left) or 0.81 (right). So the wind is wide, but still one wind.
+- **Air**, always there: highpass at 110 Hz, Q −3 → lowpass at 380 Hz, Q −3 → gain 0.33.
+- **Gusts:** highpass at 190 Hz, Q −3 → lowpass at 560 Hz, Q −3 → a gain moved by the breeze.
+- **Breeze:** `m` = `drift` at speed 0.55, plus 0.22 times `gust`. It moves the lowpass by ±500 cents, so stronger gusts are also brighter, and sets the gain to `11 * (m - 1) / 2` dB, with `m` kept between −1 and 1.
+
+The slow, long gusts, the width and the tone started from measurements of a free-license recording of a backyard at night (Freesound 380781), which is not in the repository. Its high part was left out, because it is the rustle of trees. The version was chosen by ear on 2026-12-31 over the earlier wind (one band of noise, the same in both ears, with shorter gusts), one closer to the recording with stronger gusts, and a lighter one with little deep sound. It is as loud as the wind it replaced.
 
 **Palm Leaves.** A light breeze in palm leaves: a soft, slow rustle. It was chosen by ear on 2026-12-31, after several rounds that showed what to avoid:
 
@@ -315,16 +324,16 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Night Shore were approved by ear on 2026-12-29, those of Summer Night on 2026-12-30, and those of Library Rain, Campfire and Midnight Train set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day: don't change them without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Night Shore were approved by ear on 2026-12-29, those of Summer Night on 2026-12-30, and those of Library Rain, Campfire and Midnight Train set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day. With the new Night Wind, the wind was then raised in Campfire (from 0.3) and Palm Breeze (from 0.2), where it could hardly be heard, and both were approved by ear: don't change them without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
 | Library Rain **(default)** | `midnight` | `rain 0.6`, `brown 0.35` |
 | Midnight Train | `midnight` | `brown 0.5`, `wind 0.2`, `drone 0.25`, `train 0.5` |
-| Campfire | `ember` | `crackle 0.7`, `wind 0.3`, `brown 0.45` |
+| Campfire | `ember` | `crackle 0.7`, `wind 0.35`, `brown 0.45` |
 | Night Shore | `moss` | `ocean 0.65`, `wind 0.15`, `brown 0.2` |
 | Summer Night | `moss` | `crickets 0.45`, `wind 0.3`, `brown 0.3` |
-| Palm Breeze | `moss` | `palm 0.6`, `wind 0.2` |
+| Palm Breeze | `moss` | `palm 0.6`, `wind 0.35` |
 
 Choosing a preset replaces the whole mix, theme included. Until the next change, Undo brings back the mix from before, even after trying several presets. A preset is marked as active when the mix sounds exactly like it, whatever the theme.
 

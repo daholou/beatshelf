@@ -11,7 +11,7 @@ const IN_THE_APP = 'As in the app';
 export const STRIP_DEFAULTS = { volume: 1, pan: 0, depth: 0.7, muted: false };
 
 const MATCHED_LEVEL = 0.05;
-const MEASURE_SEC = 20;
+const MEASURE_SEC = 60; // long enough for several slow gusts
 const MEASURE_RATE = 48000;
 
 interface Views {
