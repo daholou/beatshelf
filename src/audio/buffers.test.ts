@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { loopJoin, peak, rms } from '../audition/analysis.ts';
-import { CHIRP_RATE, burst, chirp, chirpLoop, dropLoop, emberLoop, MOVEMENT_RATE, KNOCK_RATE, knock, movementLoop, noiseLoop, pop, swellLoop, trackLoop } from './buffers.ts';
+import { BURST_RATE, CHIRP_RATE, burst, chirp, chirpLoop, dropLoop, emberLoop, MOVEMENT_RATE, KNOCK_RATE, knock, leafLoop, movementLoop, noiseLoop, pop, swellLoop, trackLoop } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const crickets = chirpLoop(20, createRandom(7));
 const rain = dropLoop(2, 430, createRandom(5));
 const fire = emberLoop(5, 9, createRandom(9));
+const breeze = leafLoop(20, 7.9, createRandom(10));
 
 const loops = {
   pink: noiseLoop('pink', 2, createRandom(1)),
@@ -19,6 +20,8 @@ const loops = {
   chirpsLeft: crickets.left,
   chirpsRight: crickets.right,
   knocks: trackLoop(20, createRandom(8)),
+  leavesLeft: breeze.left,
+  leavesRight: breeze.right,
 };
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
@@ -38,6 +41,15 @@ test('every random draw of rain is about equally loud, in both ears', () => {
     ({ left, right }) => [rms(left), rms(right)],
   );
   expect(Math.max(...levels) / Math.min(...levels)).toBeLessThan(1.25);
+});
+
+test('the breeze never stops or surges, in either ear, also across the loop join', () => {
+  for (let seed = 0; seed < 3; seed++) {
+    for (const samples of Object.values(leafLoop(20, 7.9, createRandom(seed)))) {
+      const seconds = Array.from({ length: 20 }, (_, i) => rms(samples.slice(i * BURST_RATE, (i + 1) * BURST_RATE)));
+      expect(Math.max(...seconds) / Math.min(...seconds)).toBeLessThan(3);
+    }
+  }
 });
 
 test('the noise blend keeps a steady loudness', () => {

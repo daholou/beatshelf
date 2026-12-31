@@ -14,6 +14,7 @@ export const PRESETS: readonly Preset[] = [
   { name: 'Campfire', mix: createMix('ember', { crackle: 0.7, wind: 0.3, brown: 0.45 }) },
   { name: 'Night Shore', mix: createMix('moss', { ocean: 0.65, wind: 0.15, brown: 0.2 }) },
   { name: 'Summer Night', mix: createMix('moss', { crickets: 0.45, wind: 0.3, brown: 0.3 }) },
+  { name: 'Palm Breeze', mix: createMix('moss', { palm: 0.6, wind: 0.2 }) },
 ];
 
 /** The preset that sounds exactly like this mix. The theme doesn't matter: it makes no sound. */

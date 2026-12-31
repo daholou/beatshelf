@@ -8,7 +8,7 @@ export const SAMPLE_RATE = 48000;
 export const MOVEMENT_RATE = 8000;
 /** Chirps are low and stereo, so a lower rate saves memory. */
 export const CHIRP_RATE = 16000;
-/** Raindrops and crackles are dull and stereo, so half the usual rate saves memory. */
+/** Raindrops, crackles and leaves are dull and stereo, so half the usual rate saves memory. */
 export const BURST_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
 export const KNOCK_RATE = 8000;
@@ -258,6 +258,107 @@ export function pop(random: Random): Stereo {
   return out;
 }
 
+/** White noise in stereo, half of it shared by both ears, so that a swish is wide but still one thing. */
+function stereoNoise(length: number, random: Random): Stereo {
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    const shared = random() - 0.5;
+    left[i] = 1.4 * (shared + random() - 0.5);
+    right[i] = 1.4 * (shared + random() - 0.5);
+  }
+  return { left, right };
+}
+
+/** A swish changes slowly, so its filter and level are worked out once per this many samples. */
+const SWISH_STEP = 32;
+
+/**
+ * One palm frond moving in the breeze: noise that swells and dies away, with no sharp start, brighter as it
+ * gets louder. Its leaflets flutter irregularly. The noise is only read from, starting at a random place.
+ */
+export function swish(noise: Stereo, random: Random): Stereo {
+  const steps = Math.round((between(1.5, 3.8, random) * BURST_RATE) / SWISH_STEP);
+  const crest = 0.3 + 0.2 * random();
+  const pitch = between(1300, 3600, random);
+  const flutterRate = between(2.1, 5.3, random);
+  const tunings = new Float64Array(steps);
+  const levels = new Float64Array(steps + 1); // the last one stays at 0
+  let from = random();
+  let to = random();
+  let progress = 0;
+  let pace = flutterRate;
+  for (let step = 0; step < steps; step++) {
+    const time = step / steps;
+    const swell = 0.5 - 0.5 * Math.cos(Math.PI * (time < crest ? time / crest : (1 - time) / (1 - crest)));
+    const frequency = pitch * (0.55 + 0.45 * swell);
+    tunings[step] = Math.tan((Math.PI * frequency) / BURST_RATE);
+    const flutter = from + (to - from) * (0.5 - 0.5 * Math.cos(Math.PI * progress));
+    levels[step] = (swell ** 1.3 / Math.sqrt(frequency / 2000)) * (1 - 0.4 * flutter);
+    progress += (pace * SWISH_STEP) / BURST_RATE;
+    if (progress >= 1) {
+      progress = 0;
+      from = to;
+      to = random();
+      pace = flutterRate * (0.6 + 0.8 * random());
+    }
+  }
+
+  const offset = Math.floor(random() * noise.left.length);
+  const shape = (input: Samples): Samples => {
+    const out = new Float32Array(steps * SWISH_STEP);
+    // A bandpass whose frequency can move while it runs (a state-variable filter, Q 0.7).
+    const damping = 1 / 0.7;
+    let state1 = 0;
+    let state2 = 0;
+    let read = offset;
+    for (let step = 0; step < steps; step++) {
+      const g = tunings[step];
+      const pass = 1 / (1 + g * (g + damping));
+      const change = (levels[step + 1] - levels[step]) / SWISH_STEP;
+      let level = levels[step];
+      const end = (step + 1) * SWISH_STEP;
+      for (let i = end - SWISH_STEP; i < end; i++) {
+        const band = pass * (state1 + g * (input[read] - state2));
+        const low = state2 + g * band;
+        state1 = 2 * band - state1;
+        state2 = 2 * low - state2;
+        out[i] = band * level;
+        level += change;
+        if (++read === input.length) read = 0;
+      }
+    }
+    return out;
+  };
+  return { left: shape(noise.left), right: shape(noise.right) };
+}
+
+/**
+ * A light breeze in palm leaves: many soft swishes that overlap, so that none stands out as a beat.
+ * They are evenly spread but never regular, or the breeze would come and go like waves on a shore.
+ * Swishes that run past the end wrap to the start.
+ */
+export function leafLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  const noise = stereoNoise(12 * BURST_RATE, random);
+  const add = (channel: Samples, start: number, samples: Samples, level: number) => {
+    for (let i = 0, at = start % length; i < samples.length; i++) {
+      channel[at] += samples[i] * level;
+      if (++at === length) at = 0;
+    }
+  };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = Math.floor(((count + 1.5 * random()) / perSecond) * BURST_RATE);
+    const level = -7 * random();
+    const side = random() * 2 - 1;
+    const { left, right } = swish(noise, random);
+    add(out.left, start, left, fromDecibels(level - 4 * side));
+    add(out.right, start, right, fromDecibels(level + 4 * side));
+  }
+  return out;
+}
+
 /** The pulses of a snowy tree cricket, averaged over 37 chirps of a recording: 2, then 3, then 3. */
 const CHIRP_PULSES = [
   { start: 0, length: 0.0175, level: 0.8 },
@@ -460,5 +561,7 @@ export function createSharedBuffers(random: Random): SharedBuffers {
   };
   const { left, right } = chirpLoop(120, random);
   const chirps = toBuffer(CHIRP_RATE, left, right);
-  return { ...buffers, chirps, knocks: toBuffer(KNOCK_RATE, trackLoop(120, random)) };
+  const knocks = toBuffer(KNOCK_RATE, trackLoop(120, random));
+  const breeze = leafLoop(40, 7.9, random);
+  return { ...buffers, chirps, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
 }

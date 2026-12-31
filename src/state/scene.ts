@@ -1,6 +1,6 @@
 import { isSilent, type LayerId, type LayerState } from './mix.ts';
 
-export type SceneId = 'library' | 'train' | 'fire' | 'shore' | 'field';
+export type SceneId = 'library' | 'train' | 'fire' | 'shore' | 'field' | 'palms';
 
 /** The sounds that belong to a place. The others (rumble, wind, drone) fit anywhere. */
 const SCENES: Partial<Record<LayerId, SceneId>> = {
@@ -9,6 +9,7 @@ const SCENES: Partial<Record<LayerId, SceneId>> = {
   crackle: 'fire',
   ocean: 'shore',
   crickets: 'field',
+  palm: 'palms',
 };
 
 /** The loudest sound that belongs to a place, if any can be heard. */

@@ -13,6 +13,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
   crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',
   train: 'Soft, dull knocks from under the floor of a sleeper carriage. Not a drum, not a heartbeat, and nothing sharp.',
+  palm: 'A light breeze in dry, stiff palm leaves: a soft, slow rustle. Not rain, no waves that come and go, and not a plain hiss.',
 };
 
 const card = 'rounded-xl border border-slate-700 bg-slate-900 p-5';

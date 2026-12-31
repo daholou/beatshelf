@@ -143,6 +143,11 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Hear:* a single pop or crackle.
 - *Here:* each campfire crackle. The faint, constant ones are called *embers*, and the louder ones *pops*.
 
+**Swish, flutter**
+- *Like:* many slow, overlapping tasks: each starts and ends gently, so only the steady total is noticed.
+- *Hear:* one palm frond brushing past, getting louder and brighter, then fading. The *flutter* is the slight trembling of its leaflets. Too few swishes at once make a beat, and swishes that swell together sound like waves.
+- *Here:* the palm leaves layer.
+
 **Chirp, pulse**
 - *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
 - *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
@@ -151,7 +156,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Movement (`gust`, `drift`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
 - *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
-- *Here:* wind, rain, the drone's pitch and the ocean waves (`swell`).
+- *Here:* wind, rain, the drone's pitch, the ocean waves (`swell`) and the breeze in the palm leaves.
 - *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position

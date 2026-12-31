@@ -6,6 +6,7 @@ import { createCrackle } from './crackle.ts';
 import { createCrickets } from './crickets.ts';
 import { createDrone } from './drone.ts';
 import { createOcean } from './ocean.ts';
+import { createPalm } from './palm.ts';
 import { createRain } from './rain.ts';
 import { createTrain } from './train.ts';
 import { createWind } from './wind.ts';
@@ -18,7 +19,7 @@ export interface LayerDefinition {
   create: LayerFactory;
 }
 
-/** Trims balanced by ear on the listening page (2026-12-26, Ocean Waves 2026-12-29, Night Crickets and Train Tracks 2026-12-30). Campfire was raised from measurements on 2026-12-31. */
+/** Trims balanced by ear on the listening page (2026-12-26, Ocean Waves 2026-12-29, Night Crickets and Train Tracks 2026-12-30). Campfire was raised and Palm Leaves set from measurements on 2026-12-31. */
 export const LAYERS: readonly LayerDefinition[] = [
   { id: 'rain', name: LAYER_NAMES.rain, trim: 0.8, create: createRain },
   { id: 'brown', name: LAYER_NAMES.brown, trim: 0.365, create: createBrown },
@@ -28,6 +29,7 @@ export const LAYERS: readonly LayerDefinition[] = [
   { id: 'ocean', name: LAYER_NAMES.ocean, trim: 0.9, create: createOcean },
   { id: 'crickets', name: LAYER_NAMES.crickets, trim: 1, create: createCrickets },
   { id: 'train', name: LAYER_NAMES.train, trim: 1, create: createTrain },
+  { id: 'palm', name: LAYER_NAMES.palm, trim: 1, create: createPalm },
 ];
 
 /** Builds a layer and adds its trim as the last stage. */

@@ -19,6 +19,7 @@ const ART: Record<SceneId, () => ReactNode> = {
   fire: Fire,
   shore: Shore,
   field: Field,
+  palms: Palms,
 };
 
 /** The still picture behind the sounds, in the colors of the theme. */
@@ -264,6 +265,65 @@ function Field() {
       <Line d="M212 152q-10 60-90 120T40 400" color={HILL} width={9} opacity={0.7} />
       <path d="M0 330q90-34 170-8t230-14v92H0Z" fill={LAND} />
       <Line d={blades.join('')} color={DEEP} width={3} />
+    </>
+  );
+}
+
+/** A palm leaf from the crown outwards: a rib that bends down, with leaflets hanging from it. */
+function frond(reach: number, rise: number, drop: number): string {
+  const at = (t: number) => [2 * t * (1 - t) * reach * 0.55 + t * t * reach, -2 * t * (1 - t) * rise + t * t * drop];
+  const [endX, endY] = at(1);
+  let path = `M0 0Q${(reach * 0.55).toFixed(1)} ${-rise} ${endX} ${endY}`;
+  for (let i = 2; i < 16; i++) {
+    const [x, y] = at(i / 16);
+    const length = 21 * Math.sin((Math.PI * (i + 1)) / 18) ** 0.7;
+    const out = Math.sign(reach) * length * 0.45;
+    path += `M${x.toFixed(1)} ${y.toFixed(1)}q${(out * 0.7).toFixed(1)} ${(length * 0.3).toFixed(1)} ${out.toFixed(1)} ${length.toFixed(1)}`;
+  }
+  return path;
+}
+
+const CROWN = [
+  frond(74, 26, 30),
+  frond(-74, 26, 30),
+  frond(60, 58, -8),
+  frond(-60, 58, -8),
+  frond(46, 12, 58),
+  frond(-46, 12, 58),
+  frond(42, 52, -30),
+].join('');
+
+/** A palm tree from the middle of its base. `lean` is how far its crown stands to the side. */
+function Palm({ x, y, height, lean, size, color }: { x: number; y: number; height: number; lean: number; size: number; color: string }) {
+  const bend = `${lean * 0.1} ${-height * 0.6} ${lean} ${-height}`;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d={`M${-6 * size} 0Q${bend}h${4 * size}Q${lean * 0.1 + 6 * size} ${-height * 0.6} ${7 * size} 0Z`} fill={color} />
+      <g transform={`translate(${lean + 2 * size} ${-height}) scale(${size})`}>
+        <Line d={CROWN} color={color} width={3.2} />
+        <path d="M-7 3a5 5 0 0 1 7-4 5 5 0 0 1 7 4 5 5 0 0 1-7 5 5 5 0 0 1-7-5Z" fill={color} />
+      </g>
+    </g>
+  );
+}
+
+function Palms() {
+  return (
+    <>
+      <rect width="400" height="170" fill={SKY} />
+      <Stars />
+      <Moon x={206} y={84} r={23} />
+      <path d="M0 138q70-26 150-8t130-4 120-6v60H0Z" fill={HILL} />
+      <Palm x={132} y={152} height={56} lean={-8} size={0.36} color={SHADE} />
+      <Palm x={158} y={152} height={42} lean={7} size={0.3} color={SHADE} />
+      <Palm x={262} y={152} height={50} lean={9} size={0.34} color={SHADE} />
+      <path d="M0 148q110-14 220-4t180-6v262H0Z" fill={GROUND} />
+      <path d="M186 146q26 50-20 104T120 400h150q-20-90 6-146T206 146Z" fill={HILL} opacity="0.45" />
+      <Palm x={42} y={262} height={178} lean={34} size={1} color={DEEP} />
+      <Palm x={352} y={236} height={150} lean={-26} size={0.84} color={DEEP} />
+      <ellipse cx="36" cy="265" rx="78" ry="9" fill={DEEP} />
+      <ellipse cx="360" cy="239" rx="66" ry="8" fill={DEEP} />
+      <path d="M0 350q100-30 200-8t200-12v70H0Z" fill={LAND} />
     </>
   );
 }
