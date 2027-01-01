@@ -20,6 +20,7 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   ocean: [40, 4000],
   train: [50, 800],
   palm: [300, 9000],
+  stream: [300, 9000],
 };
 
 export interface CheckResult {

@@ -17,6 +17,7 @@ const MIX: MixState = {
     { id: 'ocean', volume: 0, pan: 0, depth: 0.7, muted: false },
     { id: 'train', volume: 0, pan: 0, depth: 0.7, muted: false },
     { id: 'palm', volume: 0, pan: 0, depth: 0.7, muted: false },
+    { id: 'stream', volume: 0, pan: 0, depth: 0.7, muted: false },
   ],
 };
 

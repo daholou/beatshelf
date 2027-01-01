@@ -12,6 +12,7 @@ export interface SharedBuffers {
   embers: AudioBuffer;
   pops: AudioBuffer[];
   leaves: AudioBuffer;
+  bubbles: AudioBuffer;
 }
 
 export interface LayerGenerator {

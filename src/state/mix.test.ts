@@ -80,6 +80,7 @@ test('sanitizing ignores unknown layers and duplicates, and adds missing layers 
     ['ocean', 0],
     ['train', 0],
     ['palm', 0],
+    ['stream', 0],
   ]);
 });
 

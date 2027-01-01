@@ -19,30 +19,33 @@ interface Views {
   nodes: Record<string, AudioNode>;
 }
 
-/** Every way to listen to one layer: its stages, the finished layer, and other versions. */
-export function createViews(
-  layer: LayerDefinition,
-  ctx: BaseAudioContext,
-  buffers: SharedBuffers,
-  seed: number,
-): Views {
-  const main = createLayer(layer, ctx, buffers, createRandom(seed));
-  const strip = createChannelStrip(ctx, STRIP_DEFAULTS);
-  main.output.connect(strip.input);
-  const nodes: Record<string, AudioNode> = {
-    ...main.stages,
-    [FINISHED]: main.output,
-    [IN_THE_APP]: strip.output,
+type Build = (ctx: BaseAudioContext, buffers: SharedBuffers, seed: number) => Views;
+
+/** The layer with its stages, then each other version, built apart so that they can be measured at the same time. */
+function buildersOf(layer: LayerDefinition): Build[] {
+  const main: Build = (ctx, buffers, seed) => {
+    const generator = createLayer(layer, ctx, buffers, createRandom(seed));
+    const strip = createChannelStrip(ctx, STRIP_DEFAULTS);
+    generator.output.connect(strip.input);
+    const nodes = { ...generator.stages, [FINISHED]: generator.output, [IN_THE_APP]: strip.output };
+    return { generators: [generator], nodes };
   };
-  const generators = [main];
-  for (const [name, create] of Object.entries(VARIANTS[layer.id] ?? {})) {
-    const variant = create(ctx, buffers, createRandom(seed));
-    generators.push(variant);
-    const variantStrip = createChannelStrip(ctx, STRIP_DEFAULTS); // compare like with like
-    variant.output.connect(variantStrip.input);
-    nodes[name] = variantStrip.output;
-  }
-  return { generators, nodes };
+  const others = Object.entries(VARIANTS[layer.id] ?? {}).map(([name, create]): Build => (ctx, buffers, seed) => {
+    const generator = create(ctx, buffers, createRandom(seed));
+    const strip = createChannelStrip(ctx, STRIP_DEFAULTS); // compare like with like
+    generator.output.connect(strip.input);
+    return { generators: [generator], nodes: { [name]: strip.output } };
+  });
+  return [main, ...others];
+}
+
+/** Every way to listen to one layer: its stages, the finished layer, and other versions. */
+export function createViews(layer: LayerDefinition, ctx: BaseAudioContext, buffers: SharedBuffers, seed: number): Views {
+  const parts = buildersOf(layer).map((build) => build(ctx, buffers, seed));
+  return {
+    generators: parts.flatMap(({ generators }) => generators),
+    nodes: Object.assign({}, ...parts.map(({ nodes }) => nodes)),
+  };
 }
 
 /** Rough model of hearing: very deep sound counts less, bright sound counts a little more. */
@@ -58,13 +61,19 @@ export async function measureMatchingGains(
   buffers: SharedBuffers,
   seed: number,
 ): Promise<Record<string, number>> {
-  const names = viewNames(layer, buffers);
+  const parts = await Promise.all(buildersOf(layer).map((build) => measureGains(build, buffers, seed)));
+  return Object.assign({}, ...parts);
+}
+
+async function measureGains(build: Build, buffers: SharedBuffers, seed: number): Promise<Record<string, number>> {
+  const probe = new OfflineAudioContext(1, 1, MEASURE_RATE);
+  const names = Object.keys(build(probe, buffers, seed).nodes);
   // Two channels per view: adding the ears together would make wide sounds seem quieter than they are.
   const channels = names.length * 2;
   const ctx = new OfflineAudioContext(channels, MEASURE_SEC * MEASURE_RATE, MEASURE_RATE);
   const merger = new ChannelMergerNode(ctx, { numberOfInputs: channels });
   merger.connect(ctx.destination);
-  const { generators, nodes } = createViews(layer, ctx, buffers, seed);
+  const { generators, nodes } = build(ctx, buffers, seed);
   names.forEach((name, i) => {
     const stereo = new GainNode(ctx, { channelCount: 2, channelCountMode: 'explicit' });
     const ears = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
@@ -85,5 +94,6 @@ export async function measureMatchingGains(
 
 export function viewNames(layer: LayerDefinition, buffers: SharedBuffers): string[] {
   const probe = new OfflineAudioContext(1, 1, MEASURE_RATE);
-  return Object.keys(createViews(layer, probe, buffers, 1).nodes);
+  const [main] = buildersOf(layer);
+  return [...Object.keys(main(probe, buffers, 1).nodes), ...Object.keys(VARIANTS[layer.id] ?? {})];
 }

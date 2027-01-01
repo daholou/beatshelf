@@ -13,6 +13,7 @@ const LISTEN_FOR: Record<LayerId, string> = {
   ocean: 'Long, calm waves that rise, break along the beach and run back, with quiet water between them. No regular rhythm, not wind or passing cars, and no harsh hiss.',
   train: 'Soft, dull knocks from under the floor of a sleeper carriage. Not a drum, not a heartbeat, and nothing sharp.',
   palm: 'A light breeze in dry, stiff palm leaves: a soft, slow rustle. Not rain, no waves that come and go, and not a plain hiss.',
+  stream: 'A small stream over stones: soft bubbles, now and then in quick bunches, over a dull, steady flow. Not a leaky pipe, not rain, no hiss, and no clear notes.',
 };
 
 const card = 'rounded-xl border border-slate-700 bg-slate-900 p-5';

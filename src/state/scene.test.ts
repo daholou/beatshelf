@@ -10,6 +10,7 @@ test('every preset opens its own scene', () => {
     ['Campfire', 'fire'],
     ['Night Shore', 'shore'],
     ['Palm Breeze', 'palms'],
+    ['Forest Brook', 'brook'],
   ]);
 });
 

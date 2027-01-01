@@ -6,7 +6,7 @@ Values marked *(tune)* are starting points to adjust by ear. When one changes, u
 
 ## 1. Product
 
-BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends eight generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
+BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends nine generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
 
 - No backend, no accounts, no recorded audio files.
 - Nothing plays until the user presses play, including when opening a shared link: browsers require a user gesture.
@@ -114,10 +114,11 @@ export interface SharedBuffers {
   embers: AudioBuffer;
   pops: AudioBuffer[];
   leaves: AudioBuffer;
+  bubbles: AudioBuffer;
 }
 ```
 
-All are mono, except `swell`, `drops`, `embers`, `pops` and `leaves`, and generated once before the first sound. All loop except `pops`.
+All are mono, except `swell`, `drops`, `embers`, `pops`, `leaves` and `bubbles`, and generated once before the first sound. All loop except `pops`.
 
 - **Noise** (`pink`, `brown`): 10 s each, scaled to a peak of 0.9. Extra noise generated past the end is crossfaded (equal-power, 0.5 s) into the start, so the loop has no audible join.
 - **Drops** (`drops`): 30 s in stereo at 24000 Hz, 430 drops per second at random times. The values started from measurements of a free-license recording made behind a window (Freesound 648529), which is not in the repository. Drops that run past the end wrap to the start, and the loop is not scaled to a peak.
@@ -149,6 +150,12 @@ All are mono, except `swell`, `drops`, `embers`, `pops` and `leaves`, and genera
   - **Flutter:** an irregular movement, with a new target 2.1–5.3 times per second (give or take 40%), lowers the level by up to 40%.
   - **Place:** each swish is up to 7 dB quieter than the strongest, and up to 4 dB louder in one ear and quieter in the other. Half of the noise is the same in both ears.
   - The swishes share 12 s of noise, each from a random place, because fresh noise for each would slow the start of the app. Swishes that run past the end wrap to the start.
+- **Bubbles** (`bubbles`): 40 s in stereo at 24000 Hz, of water running over stones. The values started from measurements of a free-license recording of a small stream (Freesound 333987), which is not in the repository.
+  - **Gurgles:** 18 per second at random times. Each is a bunch of 2 to 10 bubbles, more often few than many, within 30–250 ms and around one center pitch between 500 and 2600 Hz.
+  - **Bubble:** a tone at 0.72–1.4 times the center pitch. It fades in over 1.2 periods, at most 3 ms, and dies away with a time constant of 2.2–9 ms, multiplied by `(1000 / pitch) ** 0.8`. That is too short to sound like a note. Its pitch never slides, because a rising one sounds like a leaky pipe.
+  - **Level:** a gurgle is up to 20 dB quieter than the strongest, and 0.8 dB louder per octave of pitch. Each of its bubbles is up to 8 dB quieter still.
+  - **Place:** each gurgle is up to 3 dB louder in one ear, where it comes up to 0.25 ms sooner, and quieter in the other.
+  - Bubbles that run past the end wrap to the start.
 
 **Doubled loop.** Where section 4 says "doubled", play the buffer through two looping sources at speeds 1 and 0.83, from different offsets, each at gain 0.7. The exact combination takes about 17 minutes to return. Each loop still repeats on its own, so this hides the repetition rather than removing it. If a loop is ever noticeable, use a longer buffer.
 
@@ -156,7 +163,7 @@ Each layer starts its loops at random offsets, so two layers sharing a buffer do
 
 ## 4. Layers
 
-The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Train Tracks, chosen on 2026-12-30, and Soft Rain, Campfire, Night Wind, Palm Leaves and Ocean Waves, chosen on 2026-12-31. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
+The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except Train Tracks, chosen on 2026-12-30, and Soft Rain, Campfire, Night Wind, Palm Leaves and Ocean Waves, chosen on 2026-12-31, and Forest Stream, chosen on 2027-01-01. The first comparison pages are kept in `docs/listening/` as a reference; new comparisons use the listening page below. Don't change the recipes without a new comparison.
 
 | ID | Name | How it is made |
 | --- | --- | --- |
@@ -168,6 +175,7 @@ The recipes were chosen by ear in side-by-side comparisons on 2026-12-25, except
 | `ocean` | Ocean Waves | Long, calm waves of noise that break along the beach, with quiet water between them. Details below. |
 | `train` | Train Tracks | `knocks` → lowpass at 700 Hz, Q −3 → gain 0.63. |
 | `palm` | Palm Leaves | `leaves` (doubled) → lowpass at 4000 Hz, Q −3 → gain 0.104, moved by ±0.031 with `drift`. |
+| `stream` | Forest Stream | Soft bubbles in quick bunches, over a dull, steady flow. Details below. |
 
 **Soft Rain** mixes two parts:
 
@@ -218,7 +226,14 @@ It contains no wind, because Night Wind already makes that.
 
 The shape, tone and width started from measurements of a free-license recording of a beach (Freesound 531015), which is not in the repository. Its low rumble was left out. The version was chosen by ear on 2026-12-31 over the earlier waves (the same in both ears, with a separate hiss of foam after each wave), one closer to the recording, with a brighter, quicker wave every 3.5–8.5 s, and a softer, duller one. It is about as loud as the waves it replaced.
 
-Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, that of Train Tracks on 2026-12-30, and that of Campfire on 2026-12-31, raised from measurements after its roar was removed. That of Palm Leaves was set from measurements on the same day, to match Soft Rain: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
+**Forest Stream** mixes two parts → gain 0.38:
+
+- **Bubbles:** `bubbles` (doubled) → lowpass at 4000 Hz, Q −3.
+- **Flow**, always there: pink noise at speed 1 and gain 0.5, the same in both ears, plus its own at gain 0.87, at speed 0.93 (left) or 0.81 (right) → highpass at 500 Hz, Q −3 → lowpass at 1500 Hz, Q −3 → gain 0.66.
+
+It was chosen by ear on 2027-01-01, for its calm: it has fewer bubbles than the recording. One closer to the recording and a softer one were rejected. A flow that reached higher (lowpass at 3500 Hz or more) was heard as a hiss behind the bubbles, so it was made duller. Two versions whose flow was made of tiny bubbles instead of noise were not kept.
+
+Each layer ends in a fixed **trim** gain, set in the layer list, so all layers sound about equally loud at the same slider position. The trims were set by ear on 2026-12-26, that of Ocean Waves on 2026-12-29, that of Train Tracks on 2026-12-30, and that of Campfire on 2026-12-31, raised from measurements after its roar was removed. That of Palm Leaves was set from measurements on the same day, to match Soft Rain, and that of Forest Stream in the same way on 2027-01-01: don't change them without a new comparison. If a layer has to get louder than its peaks allow, lower all the trims together, then restore the overall level with the boost or the limiter's threshold, and recheck the full-volume peak with several random seeds.
 
 **Campfire scheduling.** The pops are scheduled live, so their pattern never repeats. They are scheduled ahead on the audio clock: a timer runs every 500 ms and fills the next 2.5 s. Browsers normally leave a tab alone while it is audibly playing, but they can slow timers to one per second when it is quiet. The margin covers that. After a delay, continue from the current time and never replay missed pops.
 
@@ -265,7 +280,7 @@ All of these are pure functions in `src/audio/params.ts`. They clamp their input
 ## 6. State and sharing
 
 ```ts
-export type LayerId = 'rain' | 'brown' | 'wind' | 'crackle' | 'drone' | 'ocean' | 'train' | 'palm';
+export type LayerId = 'rain' | 'brown' | 'wind' | 'crackle' | 'drone' | 'ocean' | 'train' | 'palm' | 'stream';
 export type ThemeId = 'midnight' | 'ember' | 'moss';
 
 export interface LayerState {
@@ -315,7 +330,7 @@ The last two rules let the layer list grow without breaking links, so adding a l
 
 ### Defaults and presets
 
-Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Library Rain, Campfire and Midnight Train were set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day. With the new Night Wind, the wind was then raised in Campfire (from 0.3) and Palm Breeze (from 0.2), where it could hardly be heard, and both were approved by ear. With the new Ocean Waves, the wind (from 0.15) and the rumble (from 0.2) were raised in Night Shore, because the waves hid them, to volumes chosen by the maintainer on 2027-01-01. Don't change any of these volumes without asking.
+Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset uses `masterVolume 0.8`. The volumes of Library Rain, Campfire and Midnight Train were set on 2026-12-31, so that the three are about equally loud on headphones. Those of Palm Breeze, as loud as Library Rain, were approved by ear on the same day. With the new Night Wind, the wind was then raised in Campfire (from 0.3) and Palm Breeze (from 0.2), where it could hardly be heard, and both were approved by ear. With the new Ocean Waves, the wind (from 0.15) and the rumble (from 0.2) were raised in Night Shore, because the waves hid them, to volumes chosen by the maintainer on 2027-01-01. Those of Forest Brook were approved by ear on the same day. Don't change any of these volumes without asking.
 
 | Preset | Theme | Layer volumes |
 | --- | --- | --- |
@@ -324,6 +339,7 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 | Campfire | `ember` | `crackle 0.7`, `wind 0.35`, `brown 0.45` |
 | Night Shore | `moss` | `ocean 0.65`, `wind 0.35`, `brown 0.3` |
 | Palm Breeze | `moss` | `palm 0.6`, `wind 0.35` |
+| Forest Brook | `moss` | `stream 0.6`, `wind 0.35` |
 
 Choosing a preset replaces the whole mix, theme included. Until the next change, Undo brings back the mix from before, even after trying several presets. A preset is marked as active when the mix sounds exactly like it, whatever the theme.
 
@@ -338,7 +354,7 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - **Spatial pad:** the scene, with a handle for each layer that can be heard, and for the chosen one. X is pan. Y is depth: far is on the horizon (top) and near is at the bottom, by the listener. Nearer handles look larger (34–52 px), but the touch area is at least 44 px. The handle of a silent or muted layer is dimmed.
 - **Overlaps:** all layers start at the same place. Handles in exactly the same spot are drawn side by side, up to 66 px apart. This changes only the drawing, until one is dragged: it then starts from where it is seen. The others keep their seats, and the empty one stays free for the next sound that joins the spot. The row is centered on the spot only when the whole mix is replaced: at the start, by a link, a preset or Undo. Handles that are not being dragged glide to a new position in 0.15 s, or move at once with `prefers-reduced-motion`.
 - **Choosing a layer:** its row on the shelf chooses it, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the scene scrolls. A preset chooses the sound that decides the scene.
-- **Scenes:** six still drawings. The loudest sound that can be heard among these decides: `rain` library window, `train` carriage, `crackle` campfire, `ocean` shore, `palm` palm grove. Without any of them, it is the open field. Links therefore don't store it. A new scene fades in once, in 0.3 s, or appears at once with `prefers-reduced-motion`.
+- **Scenes:** seven still drawings. The loudest sound that can be heard among these decides: `rain` library window, `train` carriage, `crackle` campfire, `ocean` shore, `palm` palm grove, `stream` forest brook. Without any of them, it is the open field. Links therefore don't store it. A new scene fades in once, in 0.3 s, or appears at once with `prefers-reduced-motion`.
 - **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer. It also shows whether the sounds are playing (section 8).
 - **Share and Undo buttons:** at the top, beside the title. Undo shows only when there is a preset to undo. In the transport bar, they would leave too little room for the master volume on a small phone.
 - **Sleep timer:** under the shelf, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
@@ -425,7 +441,7 @@ beatshelf/
     │   ├── smoothing.ts       # click-free changes
     │   ├── sources.ts         # loops, doubled loops, oscillators
     │   ├── types.ts           # LayerGenerator, ChannelStrip, AudioEngine
-    │   └── layers/            # rain, brown, wind, crackle, drone, ocean, train, palm, index (the list and trims)
+    │   └── layers/            # rain, brown, wind, crackle, drone, ocean, train, palm, stream, index (the list and trims)
     ├── audition/              # listening page (development only)
     │   ├── Audition.tsx       # the page
     │   ├── player.ts          # plays stages, versions and the balance mix
@@ -472,4 +488,4 @@ Finish each one before starting the next.
 - **3. Space and sharing.** Spatial pad and URL state. *Done when* a copied link restores the same mix in another browser, and damaged links fall back safely.
 - **4. Visualizer.** Built, then removed on 2026-12-29 to save power: the app is for listening. The playing cue in section 8 replaces it.
 - **5. Finish.** All presets, theme picker, sleep timer, shortcuts, Media Session, remembering the last mix, PWA, hosting. *Done when* the installed app starts and plays with no network, and the phone test in section 9 is repeated with it.
-- **6. More sounds.** One at a time, starting with Ocean Waves and its preset, Night Shore, then Night Crickets and its preset, Summer Night (both removed since), then Train Tracks, which joins Midnight Train, then Palm Leaves and its preset, Palm Breeze. *Done when* its recipe, trim and preset have been approved by ear, the listening-page checks pass with several random seeds, and the phone test in section 9 is repeated.
+- **6. More sounds.** One at a time, starting with Ocean Waves and its preset, Night Shore, then Night Crickets and its preset, Summer Night (both removed since), then Train Tracks, which joins Midnight Train, then Palm Leaves and its preset, Palm Breeze, then Forest Stream and its preset, Forest Brook. *Done when* its recipe, trim and preset have been approved by ear, the listening-page checks pass with several random seeds, and the phone test in section 9 is repeated.

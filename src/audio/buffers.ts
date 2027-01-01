@@ -6,7 +6,7 @@ export type Samples = Float32Array<ArrayBuffer>;
 export const SAMPLE_RATE = 48000;
 /** Movement changes slowly, so it needs far fewer samples per second. */
 export const MOVEMENT_RATE = 8000;
-/** Raindrops, crackles and leaves are dull and stereo, so half the usual rate saves memory. */
+/** Raindrops, crackles, leaves and bubbles are dull and stereo, so half the usual rate saves memory. */
 export const BURST_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
 export const KNOCK_RATE = 8000;
@@ -384,6 +384,54 @@ export function leafLoop(seconds: number, perSecond: number, random: Random): St
   return out;
 }
 
+/** Adds one bubble: a very short tone that starts softly and dies away. Past the end, it wraps to the start. */
+function addBubble(out: Samples, start: number, pitch: number, decay: number, level: number): void {
+  const length = Math.ceil(decay * 6 * BURST_RATE);
+  const angle = (2 * Math.PI * pitch) / BURST_RATE;
+  const turn = 2 * Math.cos(angle);
+  const fall = Math.exp(-1 / (decay * BURST_RATE));
+  const rise = Math.exp(-1 / (Math.min(0.003, 1.2 / pitch) * BURST_RATE));
+  let before = -Math.sin(angle);
+  let now = 0;
+  let missing = 1; // share of the fade-in still to come
+  for (let i = 0, at = start % out.length; i < length; i++) {
+    out[at] += now * level * (1 - missing) * Math.min(1, (length - 1 - i) / 48); // always end at silence
+    const next = turn * now - before; // the next step of a sine wave, without computing a sine
+    before = now;
+    now = next;
+    level *= fall;
+    missing *= rise;
+    if (++at === out.length) at = 0;
+  }
+}
+
+/**
+ * Water bubbling over stones: gurgles at random times and places, each a quick bunch of bubbles around one pitch.
+ * The bubbles are too short to sound like notes, and they never slide up, or they would sound like a leaky pipe.
+ */
+export function bubbleLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = random() * seconds;
+    const center = between(500, 2600, random);
+    const strength = 0.8 * Math.log2(center / 1000) - 20 * random() ** 0.8;
+    const side = random() * 2 - 1;
+    const span = 0.03 + 0.22 * random();
+    const bubbles = 2 + Math.floor(9 * random() ** 2);
+    for (let i = 0; i < bubbles; i++) {
+      const pitch = center * between(0.72, 1.4, random);
+      const decay = between(0.0022, 0.009, random) * (1000 / pitch) ** 0.8;
+      const at = Math.floor((start + span * random()) * BURST_RATE);
+      const level = strength - 8 * random();
+      // The nearer ear hears it a little louder and sooner.
+      addBubble(out.left, at + Math.round(3 * (1 + side)), pitch, decay, fromDecibels(level - 3 * side));
+      addBubble(out.right, at + Math.round(3 * (1 - side)), pitch, decay, fromDecibels(level + 3 * side));
+    }
+  }
+  return out;
+}
+
 /** What a knock is made of: a burst of noise around each frequency. Higher parts fade sooner, as through a carriage floor. */
 const KNOCK_PARTS = [
   { frequency: 95, level: 0.55, decay: 0.07 },
@@ -476,5 +524,7 @@ export function createSharedBuffers(random: Random): SharedBuffers {
   const knocks = toBuffer(KNOCK_RATE, trackLoop(120, random));
   const breeze = leafLoop(40, 7.9, random);
   const swell = toBuffer(MOVEMENT_RATE, waves.left, waves.right);
-  return { ...buffers, swell, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
+  const leaves = toBuffer(BURST_RATE, breeze.left, breeze.right);
+  const water = bubbleLoop(40, 18, random);
+  return { ...buffers, swell, knocks, leaves, bubbles: toBuffer(BURST_RATE, water.left, water.right) };
 }

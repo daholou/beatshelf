@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* most sounds are mono, and panning turns them into stereo. The rain, the campfire, the palm leaves, the wind and the waves are stereo from the start: the raindrops land all over the window, the crackles come from all over the fire, the leaves and the wind surround you, and the waves break along the beach.
+- *Here:* most sounds are mono, and panning turns them into stereo. The rain, the campfire, the palm leaves, the wind, the waves and the stream are stereo from the start: the raindrops land all over the window, the crackles come from all over the fire, the leaves and the wind surround you, the waves break along the beach, and the bubbles come from all over the stream.
 
 ## Loudness
 
@@ -143,6 +143,11 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* many slow, overlapping tasks: each starts and ends gently, so only the steady total is noticed.
 - *Hear:* one palm frond brushing past, getting louder and brighter, then fading. The *flutter* is the slight trembling of its leaflets. Too few swishes at once make a beat, and swishes that swell together sound like waves.
 - *Here:* the palm leaves layer.
+
+**Gurgle, bubble**
+- *Like:* events that arrive in random batches, over a constant background load.
+- *Hear:* water running over a stone: a quick bunch of *bubbles*, each too short to be a note. Bubbles that last longer or slide up in pitch sound like a leaky pipe.
+- *Here:* the forest stream layer. The steady noise underneath is called the *flow*. If it reaches too high, it is heard as a hiss.
 
 **Movement (`gust`, `drift`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.

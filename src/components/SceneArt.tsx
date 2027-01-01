@@ -20,6 +20,7 @@ const ART: Record<SceneId, () => ReactNode> = {
   shore: Shore,
   field: Field,
   palms: Palms,
+  brook: Brook,
 };
 
 /** The still picture behind the sounds, in the colors of the theme. */
@@ -324,6 +325,48 @@ function Palms() {
       <ellipse cx="36" cy="265" rx="78" ry="9" fill={DEEP} />
       <ellipse cx="360" cy="239" rx="66" ry="8" fill={DEEP} />
       <path d="M0 350q100-30 200-8t200-12v70H0Z" fill={LAND} />
+    </>
+  );
+}
+
+/** A stone in the water, lit from above, with a ripple where the water parts. */
+function Stone({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      <Line d="M-27 7q27 13 54 0" color={HAZE} width={2.5} />
+      <path d="M-20 6q-3-15 11-19 15-5 24 6 7 7 5 13-20 7-40 0Z" fill={DEEP} />
+      <path d="M-15-4q4-8 13-9 9-1 14 4-14-2-27 5Z" fill={HAZE} opacity="0.8" />
+    </g>
+  );
+}
+
+function Brook() {
+  const glints = [[207, 158, 9], [194, 178, 14], [212, 203, 20], [234, 232, 24], [200, 262, 32], [150, 296, 30], [214, 318, 42], [132, 352, 48]];
+  return (
+    <>
+      <rect width="400" height="170" fill={SKY} />
+      <Stars />
+      <Moon x={206} y={78} r={22} />
+      {[14, 52, 90, 126, 158, 250, 284, 322, 360, 394].map((x, i) => (
+        <Pine key={x} x={x} y={152} height={56 + ((i * 29) % 30)} color={HILL} />
+      ))}
+      {[-4, 34, 78, 122, 292, 334, 374, 404].map((x, i) => (
+        <Pine key={x} x={x} y={164} height={92 + ((i * 31) % 34)} color={SHADE} />
+      ))}
+      <path d="M0 150q100-10 200-2t200-4v256H0Z" fill={GROUND} />
+      {/* The water comes from between the trees and widens towards the viewer. */}
+      <path d="M200 148c-14 20-20 30 2 52s18 40-28 66S62 330 44 400h248c-4-50-34-70-16-104s10-62-26-88-32-40-34-60Z" fill={HILL} />
+      {glints.map(([x, y, width], i) => (
+        <rect key={y} x={x} y={y} width={width} height={i < 3 ? 2 : 3.5} rx="1.7" fill={LIGHT} opacity={0.8 - i * 0.07} />
+      ))}
+      <Stone x={226} y={216} size={0.5} />
+      <Stone x={188} y={284} size={0.8} />
+      <Stone x={256} y={288} size={0.7} />
+      <Stone x={118} y={334} size={1.1} />
+      <Stone x={238} y={352} size={1.25} />
+      <Pine x={30} y={262} height={212} color={DEEP} />
+      <Pine x={372} y={248} height={188} color={DEEP} />
+      <path d="M0 262q40-8 86 6-60 30-86 78ZM400 246q-44-4-78 10 40 30 78 70Z" fill={DEEP} />
     </>
   );
 }

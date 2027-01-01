@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { loopJoin, peak, rms } from '../audition/analysis.ts';
-import { BURST_RATE, burst, dropLoop, emberLoop, MOVEMENT_RATE, KNOCK_RATE, knock, leafLoop, movementLoop, noiseLoop, pop, swellLoop, trackLoop } from './buffers.ts';
+import { BURST_RATE, bubbleLoop, burst, dropLoop, emberLoop, MOVEMENT_RATE, KNOCK_RATE, knock, leafLoop, movementLoop, noiseLoop, pop, swellLoop, trackLoop } from './buffers.ts';
 import { createRandom } from './random.ts';
 
 const rain = dropLoop(2, 430, createRandom(5));
 const fire = emberLoop(5, 9, createRandom(9));
 const breeze = leafLoop(20, 7.9, createRandom(10));
+const water = bubbleLoop(10, 18, createRandom(11));
 const waves = swellLoop(60, createRandom(6));
 
 const loops = {
@@ -21,6 +22,8 @@ const loops = {
   knocks: trackLoop(20, createRandom(8)),
   leavesLeft: breeze.left,
   leavesRight: breeze.right,
+  bubblesLeft: water.left,
+  bubblesRight: water.right,
 };
 
 describe.each(Object.entries(loops))('%s loop', (_name, samples) => {
@@ -49,6 +52,18 @@ test('the breeze never stops or surges, in either ear, also across the loop join
       expect(Math.max(...seconds) / Math.min(...seconds)).toBeLessThan(3);
     }
   }
+});
+
+test('the stream never stops for long, and every random draw is about equally loud in both ears', () => {
+  const levels: number[] = [];
+  for (let seed = 0; seed < 8; seed++) {
+    for (const samples of Object.values(bubbleLoop(40, 18, createRandom(seed)))) {
+      levels.push(rms(samples));
+      const seconds = Array.from({ length: 40 }, (_, i) => rms(samples.slice(i * BURST_RATE, (i + 1) * BURST_RATE)));
+      expect(Math.min(...seconds)).toBeGreaterThan(rms(samples) / 5);
+    }
+  }
+  expect(Math.max(...levels) / Math.min(...levels)).toBeLessThan(1.35);
 });
 
 test('the noise blend keeps a steady loudness', () => {
