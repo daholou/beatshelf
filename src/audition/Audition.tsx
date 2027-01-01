@@ -187,7 +187,7 @@ export function Audition({ player }: { player: AuditionPlayer }) {
     <div className="min-h-dvh bg-slate-950 text-slate-100">
       <main className="mx-auto grid max-w-3xl gap-5 px-4 py-8">
         <header>
-          <h1 className="text-2xl font-semibold">BeatShelf listening page</h1>
+          <h1 className="text-2xl font-semibold">Sonombre listening page</h1>
           <p className="mt-2 text-slate-300">
             Use headphones and start quietly. Within a layer, every button is matched to about the
             same loudness, so you can switch while it plays.

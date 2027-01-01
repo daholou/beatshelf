@@ -16,7 +16,7 @@ export function showOnLockScreen(title: string): void {
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title,
-    artist: 'BeatShelf',
+    artist: 'Sonombre',
     artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
   });
 }

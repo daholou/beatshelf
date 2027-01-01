@@ -1,4 +1,5 @@
 {
+  // The app's first name. Changing it could stop automatic publishing or move the app to another address.
   "name": "beatshelf",
   "compatibility_date": "2026-12-28",
   "assets": {

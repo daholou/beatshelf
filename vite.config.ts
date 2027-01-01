@@ -13,8 +13,8 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{html,js,css,svg,png,woff2}'] },
       manifest: {
         id: '/',
-        name: 'BeatShelf',
-        short_name: 'BeatShelf',
+        name: 'Sonombre',
+        short_name: 'Sonombre',
         description: 'Ambient soundscape mixer that generates every sound on your device.',
         display: 'standalone',
         theme_color: '#101a33',

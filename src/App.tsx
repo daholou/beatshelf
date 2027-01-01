@@ -90,7 +90,7 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
       <div className="min-h-0 flex-1 scroll-py-4 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         <div className="mx-auto grid max-w-2xl gap-5.5 px-4 pt-5 pb-7 wide:max-w-6xl wide:px-8 wide:pt-8">
           <div className="flex items-center gap-2">
-            <h1 className="mr-auto text-[1.75rem] sm:text-[2rem] wide:text-[2.5rem]">BeatShelf</h1>
+            <h1 className="mr-auto text-[1.75rem] sm:text-[2rem] wide:text-[2.5rem]">Sonombre</h1>
             <LanguageMenu />
           </div>
           <PresetPicker current={preset} onChoose={openPreset} />
