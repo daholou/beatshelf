@@ -1,80 +1,88 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { isSilent, LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
-import { ChoiceChips } from './ChoiceChips.tsx';
+import { useTranslation } from 'react-i18next';
+import { panFromX } from '../audio/params.ts';
+import { isSilent, type LayerId, type LayerState } from '../state/mix.ts';
+import { sceneFor } from '../state/scene.ts';
 import { depthText, panText } from './format.ts';
 import { LayerIcon } from './LayerIcon.tsx';
-import { padPosition, placeAfterDrag, type Place } from './padDrag.ts';
+import {
+  handleSize,
+  padPosition,
+  placeAfterDrag,
+  seatHandles,
+  seatLeft,
+  type Place,
+  type Seat,
+} from './padDrag.ts';
+import { SceneArt } from './SceneArt.tsx';
 import { Slider } from './Slider.tsx';
 
 const DRAG_AFTER_PX = 4;
 
 interface Props {
   layers: LayerState[];
+  /** Changes when the whole mix is replaced. The handles are then arranged anew. */
+  arrangement: unknown;
+  chosenId: LayerId;
+  onChoose: (id: LayerId) => void;
   onChange: (id: LayerId, change: Partial<Place>) => void;
 }
 
-export function SpatialPad({ layers, onChange }: Props) {
-  const [chosenId, setChosenId] = useState<LayerId>(
-    () => (layers.find((layer) => !isSilent(layer)) ?? layers[0]).id,
-  );
+/** A still scene with the sounds in it: far on the horizon, near at the bottom. */
+export function SpatialPad({ layers, arrangement, chosenId, onChoose, onChange }: Props) {
+  const { t } = useTranslation();
   const chosen = layers.find(({ id }) => id === chosenId) ?? layers[0];
-  const name = LAYER_NAMES[chosen.id];
+  const name = t(`layers.${chosen.id}`);
+  const shown = layers.filter((layer) => !isSilent(layer) || layer === chosen);
+
+  // Seats depend on the previous ones, so they are updated here only when something changed.
+  const [last, setLast] = useState<{ layers: LayerState[]; chosen: LayerState; arrangement: unknown; seats: Seat[] }>();
+  let seats = last?.seats ?? [];
+  if (last?.layers !== layers || last.chosen !== chosen || last.arrangement !== arrangement) {
+    seats = seatHandles(shown, last?.arrangement === arrangement ? seats : []);
+    setLast({ layers, chosen, arrangement, seats });
+  }
 
   return (
-    <section aria-labelledby="pad" className="panel rounded-3xl p-4 sm:p-6">
-      <h2 id="pad" className="text-lg font-medium">
-        Placement
-      </h2>
-      {/* For pointers only: the choices and sliders below do the same by keyboard. */}
+    <section aria-labelledby="pad">
+      {/* For pointers only: the shelf and the sliders below do the same by keyboard. */}
       <div
         aria-hidden="true"
-        className="relative mx-auto mt-3 aspect-square w-full max-w-md rounded-2xl border border-line bg-night/60 text-sm text-dim select-none"
+        className="relative aspect-square overflow-hidden rounded-[1.125rem] bg-sky text-sm select-none sm:aspect-6/5"
       >
-        <div className="absolute inset-x-0 top-1/2 border-t border-white/10" />
-        <div className="absolute inset-y-0 left-1/2 border-l border-white/10" />
-        <span className="absolute top-2 left-1/2 -translate-x-1/2">Near</span>
-        <span className="absolute bottom-2 left-1/2 -translate-x-1/2">Far</span>
-        <span className="absolute top-1/2 left-3 -translate-y-1/2">Left</span>
-        <span className="absolute top-1/2 right-3 -translate-y-1/2">Right</span>
-        {/* Inset by half a handle, so handles stay inside the pad. */}
-        <div className="absolute inset-[1.375rem]">
-          {layers.map((layer) => (
+        <SceneArt scene={sceneFor(layers)} />
+        <span className="scene-label top-1/4 left-1/2 -translate-x-1/2">{t('scene.far')}</span>
+        <span className="scene-label bottom-2.5 left-1/2 -translate-x-1/2">{t('scene.near')}</span>
+        <span className="scene-label top-[58%] left-2.5">{t('scene.left')}</span>
+        <span className="scene-label top-[58%] right-2.5">{t('scene.right')}</span>
+        {/* The ground, from the horizon down. Inset, so that handles stay inside the scene. */}
+        <div className="absolute inset-x-8.5 top-[31%] bottom-[12%]">
+          {shown.map((layer, i) => (
             <Handle
               key={layer.id}
               layer={layer}
-              chosen={layer.id === chosen.id}
-              onChoose={() => setChosenId(layer.id)}
+              seat={seats[i]}
+              chosen={layer === chosen}
+              onChoose={() => onChoose(layer.id)}
               onMove={(place) => onChange(layer.id, place)}
             />
           ))}
         </div>
       </div>
 
-      <div className="mt-4">
-        <ChoiceChips
-          legend="Sound to place"
-          name="sound-to-place"
-          choices={layers.map((layer) => ({
-            id: layer.id,
-            label: LAYER_NAMES[layer.id],
-            icon: <LayerIcon id={layer.id} />,
-            dimmed: isSilent(layer),
-          }))}
-          chosen={chosen.id}
-          onChoose={setChosenId}
-        />
-      </div>
-
-      <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <h2 id="pad" className="mt-4 text-xl">
+        {t('scene.title', { name })}
+      </h2>
+      <div className="mt-1.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
         <div>
-          <div className="flex justify-between text-sm">
-            <span>Left / right</span>
-            <span className="tabular-nums">{panText(chosen.pan)}</span>
+          <div className="flex justify-between">
+            <span>{t('scene.pan')}</span>
+            <span className="tabular-nums">{panText(t, chosen.pan)}</span>
           </div>
           <Slider
-            label={`${name}, left to right`}
+            label={t('scene.panOf', { name })}
             value={chosen.pan}
-            valueText={panText(chosen.pan)}
+            valueText={panText(t, chosen.pan)}
             min={-1}
             centered
             dimmed={isSilent(chosen)}
@@ -82,14 +90,14 @@ export function SpatialPad({ layers, onChange }: Props) {
           />
         </div>
         <div>
-          <div className="flex justify-between text-sm">
-            <span>Far / near</span>
-            <span className="tabular-nums">{depthText(chosen.depth)}</span>
+          <div className="flex justify-between">
+            <span>{t('scene.depth')}</span>
+            <span className="tabular-nums">{depthText(t, chosen.depth)}</span>
           </div>
           <Slider
-            label={`${name}, far to near`}
+            label={t('scene.depthOf', { name })}
             value={chosen.depth}
-            valueText={depthText(chosen.depth)}
+            valueText={depthText(t, chosen.depth)}
             dimmed={isSilent(chosen)}
             onChange={(depth) => onChange(chosen.id, { depth })}
           />
@@ -101,22 +109,34 @@ export function SpatialPad({ layers, onChange }: Props) {
 
 interface HandleProps {
   layer: LayerState;
+  seat: Seat;
   chosen: boolean;
   onChoose: () => void;
   onMove: (place: Place) => void;
 }
 
-function Handle({ layer, chosen, onChoose, onMove }: HandleProps) {
+function Handle({ layer, seat, chosen, onChoose, onMove }: HandleProps) {
+  const { t } = useTranslation();
+  const name = t(`layers.${layer.id}`);
   const drag = useRef<{ x: number; y: number; place: Place; moving: boolean }>(undefined);
+  const [held, setHeld] = useState(false);
   const { x, y } = padPosition(layer);
   const silent = isSilent(layer);
-  const end = () => (drag.current = undefined);
+  const size = handleSize(layer.depth);
+  const end = () => {
+    drag.current = undefined;
+    setHeld(false);
+  };
 
-  function handleDown(event: PointerEvent) {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const { pan, depth } = layer;
-    drag.current = { x: event.clientX, y: event.clientY, place: { pan, depth }, moving: false };
+  function handleDown(event: PointerEvent<HTMLElement>) {
+    const { currentTarget: handle, clientX, clientY } = event;
+    const area = handle.parentElement;
+    if (event.button !== 0 || !area) return;
+    handle.setPointerCapture(event.pointerId);
+    // Start from where the handle is seen, so that it doesn't jump out of a row.
+    const pan = seat.first < seat.last ? panFromX(handle.offsetLeft / area.clientWidth) : layer.pan;
+    drag.current = { x: clientX, y: clientY, place: { pan, depth: layer.depth }, moving: false };
+    setHeld(true);
     onChoose();
   }
 
@@ -137,18 +157,33 @@ function Handle({ layer, chosen, onChoose, onMove }: HandleProps) {
 
   return (
     <div
-      data-handle={layer.id}
-      title={LAYER_NAMES[layer.id]}
+      title={name}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={end}
       onPointerCancel={end}
-      className={`absolute grid size-11 -translate-1/2 cursor-grab touch-none place-items-center rounded-full border-2 active:cursor-grabbing ${
-        silent ? 'border-line bg-panel text-dim' : 'border-night bg-accent text-night'
-      } ${chosen ? 'z-20 outline-3 outline-ink' : silent ? '' : 'z-10'}`}
-      style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      className={`absolute grid -translate-1/2 cursor-grab touch-none place-items-center active:cursor-grabbing ${
+        chosen ? 'z-10' : ''
+      } ${held ? '' : 'glide'}`}
+      // Far handles look smaller, but stay easy to touch.
+      style={{ left: seatLeft(x, seat), top: `${y * 100}%`, width: Math.max(44, size), height: Math.max(44, size) }}
     >
-      <LayerIcon id={layer.id} />
+      <div
+        className={`grid place-items-center rounded-full border-2 ${
+          silent ? 'border-edge bg-land text-dim' : 'border-land bg-accent text-land'
+        } ${chosen ? 'outline-3 outline-ink' : ''}`}
+        style={{ width: size, height: size }}
+      >
+        <LayerIcon id={layer.id} />
+      </div>
+      {chosen && (
+        <span
+          className="absolute rounded-md bg-land px-1.5 font-semibold whitespace-nowrap"
+          style={{ top: `calc(50% + ${size / 2 + 7}px)` }}
+        >
+          {name}
+        </span>
+      )}
     </div>
   );
 }

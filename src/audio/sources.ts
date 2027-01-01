@@ -1,6 +1,6 @@
 import type { Random } from './random.ts';
 
-export interface Sources {
+interface Sources {
   /** Plays a buffer forever, from a random position. */
   loop(buffer: AudioBuffer, speed?: number): AudioNode;
   /** Two loops at different speeds, which hides the repetition of a short buffer. */

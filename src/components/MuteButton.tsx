@@ -13,8 +13,8 @@ export function MuteButton({ label, muted, onToggle }: Props) {
       aria-pressed={muted}
       title={label}
       onClick={onToggle}
-      className={`focus-ring grid size-11 shrink-0 place-items-center rounded-full border ${
-        muted ? 'border-accent bg-accent text-night' : 'border-line text-ink hover:bg-white/10'
+      className={`focus-ring grid size-11 shrink-0 place-items-center rounded-full ${
+        muted ? 'bg-accent text-land' : 'text-ink hover:bg-hover'
       }`}
     >
       <svg

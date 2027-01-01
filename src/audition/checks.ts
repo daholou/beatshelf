@@ -3,6 +3,7 @@ import { createChannelStrip } from '../audio/channelStrip.ts';
 import { createLayer, LAYERS } from '../audio/layers/index.ts';
 import { createMasterChain } from '../audio/master.ts';
 import { createRandom } from '../audio/random.ts';
+import { en } from '../i18n/en.ts';
 import type { LayerId } from '../state/mix.ts';
 import { countInvalid, energyShare, loopJoin, peak } from './analysis.ts';
 
@@ -15,11 +16,12 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   rain: [80, 3000],
   brown: [20, 400],
   wind: [80, 2000],
-  crackle: [20, 3500],
+  crackle: [200, 6000],
   drone: [40, 300],
   ocean: [40, 4000],
-  crickets: [1800, 2600],
   train: [50, 800],
+  palm: [300, 9000],
+  stream: [300, 9000],
 };
 
 export interface CheckResult {
@@ -34,7 +36,7 @@ export async function runChecks(buffers: SharedBuffers, seed: number): Promise<C
   const results: CheckResult[] = [];
   const add = (name: string, passed: boolean, detail: string) => results.push({ name, passed, detail });
 
-  const { snaps: _oneShots, ...loops } = buffers;
+  const { pops: _oneShots, ...loops } = buffers;
   for (const [name, buffer] of Object.entries(loops)) {
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => loopJoin(buffer.getChannelData(i)));
     const { jump, largestInside } = channels.reduce((a, b) => (b.jump / b.largestInside > a.jump / a.largestInside ? b : a));
@@ -51,18 +53,19 @@ export async function runChecks(buffers: SharedBuffers, seed: number): Promise<C
     layer.output.connect(ctx.destination);
     layer.start(0);
     const samples = (await ctx.startRendering()).getChannelData(0);
+    const name = en.layers[definition.id];
     const invalid = countInvalid(samples);
     const highest = peak(samples);
     const range = EXPECTED_RANGE[definition.id];
     const share = energyShare(samples, RATE, range);
-    add(`${definition.name}: only valid numbers`, invalid === 0, `${invalid} invalid`);
+    add(`${name}: only valid numbers`, invalid === 0, `${invalid} invalid`);
     add(
-      `${definition.name}: audible, with a peak below 1`,
+      `${name}: audible, with a peak below 1`,
       highest > 0.01 && highest < 1,
       `peak ${highest.toFixed(2)}`,
     );
     add(
-      `${definition.name}: energy between ${range[0]} and ${range[1]} Hz`,
+      `${name}: energy between ${range[0]} and ${range[1]} Hz`,
       share >= MIN_ENERGY_SHARE,
       `${percent(share)}, needs ${percent(MIN_ENERGY_SHARE)}`,
     );

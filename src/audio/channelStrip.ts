@@ -39,8 +39,5 @@ export function createChannelStrip(
       glide(ctx, filter.frequency, cutoffFromDepth(depth));
       glide(ctx, gain.gain, gainValue());
     },
-    dispose() {
-      gain.disconnect();
-    },
   };
 }

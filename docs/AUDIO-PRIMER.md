@@ -32,15 +32,15 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Audio clock (`ctx.currentTime`)**
 - *Like:* a precise scheduler running apart from the JavaScript event loop.
 - *Hear:* sounds timed with `setTimeout` alone can stutter; sounds scheduled on this clock don't.
-- *Here:* campfire bursts and the sleep fade.
+- *Here:* campfire pops and the sleep fade.
 
 **Scheduling ahead (lookahead)**
 - *Like:* filling a queue early so a slow producer never starves the consumer.
-- *Here:* campfire crackles are queued a few seconds in advance.
+- *Here:* campfire pops are queued a few seconds in advance.
 
 **Audio buffer**
 - *Like:* an array of samples held in memory.
-- *Here:* our pre-generated noises, rain taps and movement curves.
+- *Here:* our pre-generated noises, raindrops, crackles and movement curves.
 
 **Sample rate (such as 48 kHz)**
 - *Like:* the resolution of the stream, in numbers per second.
@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* every sound is mono, and panning turns it into stereo. Only the crickets are stereo from the start, because they sit in different places.
+- *Here:* most sounds are mono, and panning turns them into stereo. The rain, the campfire, the palm leaves, the wind, the waves and the stream are stereo from the start: the raindrops land all over the window, the crackles come from all over the fire, the leaves and the wind surround you, the waves break along the beach, and the bubbles come from all over the stream.
 
 ## Loudness
 
@@ -110,7 +110,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **White, pink and brown noise**
 - *Like:* random number streams with different distributions across frequencies.
 - *Hear:* white is a bright hiss, pink is softer like steady rain, brown is a deep rumble like a distant waterfall.
-- *Here:* pink and brown are the raw material of every layer except the drone. White is only used to make the campfire crackles.
+- *Here:* pink and brown are the raw material of every layer except the drone. White is only used to make short sounds, such as raindrops and campfire crackles.
 
 **Oscillator (sine, triangle)**
 - *Like:* a generator function producing a repeating wave.
@@ -129,29 +129,30 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* a tiny offset to a frequency. 100 cents is the gap between two neighbouring piano keys.
 - *Here:* the drone's second tone is a few cents off.
 
-**Taps**
+**Drops**
 - *Like:* many tiny events scattered at random over a timeline.
-- *Hear:* a steady patter over the rain, like drops on a window. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
+- *Hear:* the patter of rain on a window. Each drop is a short *tick*, sometimes with a duller *knock* of the pane. A rising pitch makes them sound like a leaky pipe; a few loud ones among faint ones sound like a crackling fire.
 - *Here:* the rain layer. The steady noise underneath is called the *wash*.
-
-**Body and foam**
-- *Hear:* the two parts of an ocean wave: the deep roar as it rises and breaks, then the soft hiss as the water runs back.
-- *Here:* the ocean layer. The foam follows the body a moment later.
 
 **Burst**
 - *Like:* a very short event, a few milliseconds long.
 - *Hear:* a single pop or crackle.
-- *Here:* each campfire crackle. They come in small groups, called *flurries*, as in a real fire.
+- *Here:* each campfire crackle. The faint, constant ones are called *embers*, and the louder ones *pops*.
 
-**Chirp, pulse**
-- *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
-- *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
-- *Here:* the cricket layer.
+**Swish, flutter**
+- *Like:* many slow, overlapping tasks: each starts and ends gently, so only the steady total is noticed.
+- *Hear:* one palm frond brushing past, getting louder and brighter, then fading. The *flutter* is the slight trembling of its leaflets. Too few swishes at once make a beat, and swishes that swell together sound like waves.
+- *Here:* the palm leaves layer.
 
-**Movement (`gust`, `drift`, `flicker`, `swell`)**
+**Gurgle, bubble**
+- *Like:* events that arrive in random batches, over a constant background load.
+- *Hear:* water running over a stone: a quick bunch of *bubbles*, each too short to be a note. Bubbles that last longer or slide up in pitch sound like a leaky pipe.
+- *Here:* the forest stream layer. The steady noise underneath is called the *flow*. If it reaches too high, it is heard as a hiss.
+
+**Movement (`gust`, `drift`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.
 - *Hear:* gusts of wind, or rain that gets slightly heavier and lighter.
-- *Here:* wind, rain, the drone's pitch, the campfire's rumble and the ocean waves (`swell`).
+- *Here:* wind, rain, the drone's pitch, the ocean waves (`swell`) and the breeze in the palm leaves.
 - *Also known:* many recipes online use an LFO (low-frequency oscillator), a slow regular wave. We avoid it because the ear soon picks up a regular pattern.
 
 ## Position
@@ -163,7 +164,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Depth**
 - *Like:* a `z` coordinate, from far to near.
 - *Hear:* distant sounds are duller and quieter, so we lower both the brightness and the volume.
-- *Here:* the vertical axis of the pad.
+- *Here:* the vertical axis of the pad: far is on the horizon, near is at the bottom.
 
 ## Mixing
 
@@ -202,7 +203,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 **Doubled loop**
 - *Like:* two timers with different periods: each repeats, but they rarely line up the same way.
 - *Hear:* the repetition of a short loop is harder to notice.
-- *Here:* the noise and the rain taps.
+- *Here:* the noise and the raindrops.
 
 ## Phone terms
 

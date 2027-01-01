@@ -1,18 +1,20 @@
 import { useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { LAYERS, type LayerDefinition } from '../audio/layers/index.ts';
+import { en } from '../i18n/en.ts';
 import type { LayerId } from '../state/mix.ts';
 import type { CheckResult } from './checks.ts';
 import type { AuditionPlayer, NowPlaying } from './player.ts';
 
 const LISTEN_FOR: Record<LayerId, string> = {
-  rain: 'Soft, steady rain with a patter of dull little taps. Not a leaky pipe, not a crackling fire, and no hiss.',
+  rain: 'Soft rain on a window, heard from inside: a dense, wide patter that gently swells and thins. Not a leaky pipe, not a crackling fire, and no hiss.',
   brown: 'A deep, even rumble. No bump that comes back regularly.',
-  wind: 'Air moving outside, with slow gusts. Not a whistle or a pipe.',
-  crackle: 'Soft crackles over a low fire, with no pattern that comes back.',
+  wind: 'Soft, deep air outside, with long, calm gusts. Not a whistle or a pipe, not waves, and not a passing car.',
+  crackle: 'Soft crackles and a few gentle pops, with no pattern that comes back. No roar: Deep Rumble makes that. Not rain, and no static.',
   drone: 'A warm, steady hum. It may breathe a little, but should not pulse.',
-  ocean: 'Slow waves that rise, break softly and run back. No regular rhythm, not wind, and no harsh hiss.',
-  crickets: 'Three calm, low crickets that take turns, left, middle and right. Not an alarm clock, not a phone, and no order that comes back.',
+  ocean: 'Long, calm waves that rise, break along the beach and run back, with quiet water between them. No regular rhythm, not wind or passing cars, and no harsh hiss.',
   train: 'Soft, dull knocks from under the floor of a sleeper carriage. Not a drum, not a heartbeat, and nothing sharp.',
+  palm: 'A light breeze in dry, stiff palm leaves: a soft, slow rustle. Not rain, no waves that come and go, and not a plain hiss.',
+  stream: 'A small stream over stones: soft bubbles, now and then in quick bunches, over a dull, steady flow. Not a leaky pipe, not rain, no hiss, and no clear notes.',
 };
 
 const card = 'rounded-xl border border-slate-700 bg-slate-900 p-5';
@@ -35,8 +37,7 @@ function Button({ pressed, ...props }: ComponentProps<'button'> & { pressed?: bo
 function describe(now: NowPlaying): string {
   if (!now) return 'Nothing playing';
   if (now.kind === 'balance') return 'Playing: all layers together';
-  const layer = LAYERS.find(({ id }) => id === now.id);
-  return `Playing: ${layer?.name}, ${now.view.toLowerCase()}`;
+  return `Playing: ${en.layers[now.id]}, ${now.view.toLowerCase()}`;
 }
 
 function LayerCard({ player, layer, now }: { player: AuditionPlayer; layer: LayerDefinition; now: NowPlaying }) {
@@ -44,7 +45,7 @@ function LayerCard({ player, layer, now }: { player: AuditionPlayer; layer: Laye
   return (
     <section className={card} aria-labelledby={`layer-${layer.id}`}>
       <h2 id={`layer-${layer.id}`} className="text-lg font-semibold">
-        {layer.name}
+        {en.layers[layer.id]}
       </h2>
       <p className="mt-1 text-slate-300">{LISTEN_FOR[layer.id]}</p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -71,7 +72,8 @@ function BalanceCard({ player, now }: { player: AuditionPlayer; now: NowPlaying 
     setBalance(structuredClone(player.balance));
   }
 
-  const summary = LAYERS.map(({ id, name }) => {
+  const summary = LAYERS.map(({ id }) => {
+    const name = en.layers[id];
     const { decibels } = balance[id];
     return `${name}: ${decibels > 0 ? '+' : ''}${decibels} dB`;
   }).join('\n');
@@ -91,7 +93,7 @@ function BalanceCard({ player, now }: { player: AuditionPlayer; now: NowPlaying 
         </Button>
       </div>
       <ul className="mt-4 grid gap-3">
-        {LAYERS.map(({ id, name }) => (
+        {LAYERS.map(({ id }) => (
           <li key={id} className="grid grid-cols-[9rem_1fr_4.5rem] items-center gap-3">
             <label className="flex items-center gap-2">
               <input
@@ -100,11 +102,11 @@ function BalanceCard({ player, now }: { player: AuditionPlayer; now: NowPlaying 
                 checked={balance[id].on}
                 onChange={(event) => change(id, { on: event.target.checked })}
               />
-              {name}
+              {en.layers[id]}
             </label>
             <input
               type="range"
-              aria-label={`${name} level`}
+              aria-label={`${en.layers[id]} level`}
               className={`w-full accent-amber-300 ${focus}`}
               min={-12}
               max={12}

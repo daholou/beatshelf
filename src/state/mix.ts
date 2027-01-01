@@ -1,26 +1,12 @@
 import { clamp } from '../audio/params.ts';
 
-export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone', 'ocean', 'crickets', 'train'] as const;
+/** Old links may still contain `crickets`, a sound that was removed. Never use that id for another one. */
+export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone', 'ocean', 'train', 'palm', 'stream'] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
-export const LAYER_NAMES: Record<LayerId, string> = {
-  rain: 'Soft Rain',
-  brown: 'Deep Rumble',
-  wind: 'Night Wind',
-  crackle: 'Campfire',
-  drone: 'Warm Drone',
-  ocean: 'Ocean Waves',
-  crickets: 'Night Crickets',
-  train: 'Train Tracks',
-};
 
 export const THEME_IDS = ['midnight', 'ember', 'moss'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
-export const THEME_NAMES: Record<ThemeId, string> = {
-  midnight: 'Midnight',
-  ember: 'Ember',
-  moss: 'Moss',
-};
 
 export interface LayerState {
   id: LayerId;
@@ -45,14 +31,10 @@ export interface MixState {
 const DEFAULT_MASTER_VOLUME = 0.8;
 const LAYER_DEFAULTS = { volume: 0, pan: 0, depth: 0.7, muted: false };
 
-export function createMix(
-  theme: ThemeId,
-  volumes: Partial<Record<LayerId, number>>,
-  masterVolume = DEFAULT_MASTER_VOLUME,
-): MixState {
+export function createMix(theme: ThemeId, volumes: Partial<Record<LayerId, number>>): MixState {
   return {
     v: 1,
-    masterVolume,
+    masterVolume: DEFAULT_MASTER_VOLUME,
     theme,
     layers: LAYER_IDS.map((id) => ({
       id,

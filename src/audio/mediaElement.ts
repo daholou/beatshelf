@@ -7,7 +7,6 @@ export interface MediaElement {
   /** Must be called directly in a user gesture. */
   play(): void;
   pause(): void;
-  dispose(): void;
 }
 
 /**
@@ -40,14 +39,6 @@ export function createMediaElement(onChange: (playing: boolean) => void): MediaE
     pause() {
       wanted = false;
       element.pause();
-    },
-    dispose() {
-      wanted = false;
-      element.removeEventListener('pause', report);
-      element.removeEventListener('play', report);
-      element.pause();
-      element.removeAttribute('src');
-      URL.revokeObjectURL(url);
     },
   };
 }

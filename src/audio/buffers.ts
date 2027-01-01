@@ -6,8 +6,8 @@ export type Samples = Float32Array<ArrayBuffer>;
 export const SAMPLE_RATE = 48000;
 /** Movement changes slowly, so it needs far fewer samples per second. */
 export const MOVEMENT_RATE = 8000;
-/** Chirps are low and stereo, so a lower rate saves memory. */
-export const CHIRP_RATE = 16000;
+/** Raindrops, crackles, leaves and bubbles are dull and stereo, so half the usual rate saves memory. */
+export const BURST_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
 export const KNOCK_RATE = 8000;
 
@@ -70,40 +70,80 @@ export function noiseLoop(color: 'pink' | 'brown', seconds: number, random: Rand
   return scaleToPeak(out, PEAK);
 }
 
-/** One rain tap: a tiny, dull burst of noise. It has no pitch, so it doesn't sound like a dripping pipe. */
-export function tap(random: Random): Samples {
-  const smoothing = (frequency: number) => 1 - Math.exp((-2 * Math.PI * frequency) / SAMPLE_RATE);
-  const dull = smoothing(900 * (2200 / 900) ** random());
-  const deep = smoothing(250);
-  const decay = 0.002 + random() * 0.005;
-  const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
-  let once = 0;
-  let twice = 0;
-  let thump = 0;
+/** A random value, evenly spread on a logarithmic scale, as we hear pitch and length. */
+const between = (low: number, high: number, random: Random) => low * (high / low) ** random();
+
+const fromDecibels = (value: number) => 10 ** (value / 20);
+
+interface Burst {
+  frequency: number;
+  q: number;
+  /** Seconds to fade in, then to die away to about a third. */
+  attack: number;
+  decay: number;
+}
+
+/** Part of a raindrop or a crackle: a tiny burst of noise around one frequency, too rough to have a clear pitch. */
+export function burst({ frequency, q, attack, decay }: Burst, random: Random): Samples {
+  const out = new Float32Array(Math.ceil((attack + decay * 5) * BURST_RATE));
+  const angle = (2 * Math.PI * frequency) / BURST_RATE;
+  const alpha = Math.sin(angle) / (2 * q);
+  const pass = alpha / (1 + alpha);
+  const back1 = (2 * Math.cos(angle)) / (1 + alpha);
+  const back2 = (1 - alpha) / (1 + alpha);
+  const gain = 1 / Math.sqrt(2 * pass); // equally loud whatever the width
+  const attackStep = Math.exp(-1 / (attack * BURST_RATE));
+  const decayStep = Math.exp(-1 / (decay * BURST_RATE));
+  let missing = 1; // share of the fade-in still to come
+  let level = 1;
+  let in1 = 0;
+  let in2 = 0;
+  let out1 = 0;
+  let out2 = 0;
   for (let i = 0; i < out.length; i++) {
-    const t = i / SAMPLE_RATE;
-    const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0008)) * Math.exp(-t / decay);
-    once += dull * (burst - once);
-    twice += dull * (once - twice);
-    thump += deep * (twice - thump);
-    out[i] = (twice - thump) * Math.min(1, (out.length - i) / 200); // always end at silence
+    const input = (random() * 2 - 1) * (1 - missing) * level;
+    const value = pass * (input - in2) + back1 * out1 - back2 * out2;
+    in2 = in1;
+    in1 = input;
+    out2 = out1;
+    out1 = value;
+    missing *= attackStep;
+    level *= decayStep;
+    out[i] = value * gain * Math.min(1, (out.length - 1 - i) / 48); // always end at silence
   }
-  return scaleToPeak(out, 1);
+  return out;
 }
 
 /**
- * Taps at random times, fairly even in level: a few loud ones would sound like a crackling fire.
- * Taps that run past the end wrap to the start.
- * Not scaled to a peak: one chance overlap would then make all the other taps fainter.
+ * Rain on a window, heard from inside: many soft drops at random times and places on the pane.
+ * Drops that run past the end wrap to the start.
  */
-export function tapLoop(seconds: number, perSecond: number, random: Random): Samples {
-  const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
+export function dropLoop(seconds: number, perSecond: number, random: Random): { left: Samples; right: Samples } {
+  const length = Math.round(seconds * BURST_RATE);
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  const add = (out: Samples, start: number, samples: Samples, level: number) => {
+    for (let i = 0; i < samples.length; i++) out[(start + i) % length] += samples[i] * level;
+  };
+  const flutter = movementLoop(seconds, 0.12, 0.9, random);
+
   for (let count = 0; count < seconds * perSecond; count++) {
-    const start = Math.floor(random() * out.length);
-    const level = 0.4 + 0.6 * random() ** 3;
-    tap(random).forEach((value, i) => (out[(start + i) % out.length] += value * level));
+    const start = Math.floor(random() * length);
+    const bell = (random() + random() + random() - 1.5) * 2; // mostly near 0, rarely beyond ±2
+    const swell = flutter[Math.floor((start / BURST_RATE) * MOVEMENT_RATE)];
+    const level = fromDecibels(2.5 * bell + 3 * swell);
+    const place = random() - 0.5;
+    const tick = { frequency: between(900, 2200, random), q: 0.85, attack: 0.0004, decay: 0.0035 * (0.5 + random()) };
+    // Separate noise in each ear makes the pane sound wide.
+    add(left, start, burst(tick, random), level * Math.sqrt((1 - place) / 2));
+    add(right, start, burst(tick, random), level * Math.sqrt((1 + place) / 2));
+    if (random() < 0.16) {
+      const knock = burst({ frequency: between(270, 560, random), q: 1.6, attack: 0.001, decay: 0.02 + random() * 0.03 }, random);
+      add(left, start, knock, level * 0.32 * (1 - place * 0.4));
+      add(right, start, knock, level * 0.32 * (1 + place * 0.4));
+    }
   }
-  return out;
+  return { left, right };
 }
 
 interface Point {
@@ -139,151 +179,257 @@ export function movementLoop(seconds: number, min: number, max: number, random: 
   return glideThrough(points);
 }
 
-/** Ocean waves between 0 and 1, one every 7 to 13 seconds. Each rises faster than it falls. */
-export function swellLoop(seconds: number, random: Random): Samples {
-  const points: Point[] = [{ time: 0, value: 0 }];
+/**
+ * Slow ocean waves between 0 (quiet water) and 1 (the biggest wave), one every 7.5 to 16 seconds, as each ear
+ * hears them. A wave breaks along the beach, so it comes sooner and a little stronger in one ear.
+ */
+export function swellLoop(seconds: number, random: Random): Stereo {
+  const vary = (value: number, by: number) => value * (1 - by + 2 * by * random());
+  const left: Point[] = [{ time: 0, value: 0 }];
+  const right: Point[] = [{ time: 0, value: 0 }];
   let start = 0;
   while (start < seconds) {
-    let end = start + 7 + random() * 6;
-    if (seconds - end < 7) end = seconds; // no room for another wave
-    const crest = start + (end - start) * (0.3 + 0.1 * random());
-    points.push({ time: crest, value: 0.45 + 0.55 * random() });
-    points.push({ time: end, value: end === seconds ? 0 : 0.12 * random() });
+    let end = start + 7.5 + 8.5 * random();
+    if (seconds - end < 7.5) end = seconds; // no room for another wave
+    const rise = vary(3, 0.2);
+    const crest = vary(1.2, 0.3);
+    const fall = vary(4, 0.15);
+    const fit = Math.min(1, (end - start - 1) / (rise + crest + fall)); // shorten a wave that would reach the next one
+    const height = 0.7 + 0.3 * random();
+    const side = random() * 2 - 1;
+    const stir = 0.1 + 0.25 * random();
+    const rest = start === 0 ? 0 : 0.08 * random();
+    const add = (points: Point[], near: number) => {
+      const from = start + 0.45 - 0.4 * near;
+      const top = from + rise * fit;
+      const drop = top + crest * fit;
+      const calm = drop + fall * fit;
+      const peak = Math.min(1, height * (1 + 0.13 * near));
+      points.push({ time: from, value: rest });
+      points.push({ time: top, value: peak * 0.94 });
+      points.push({ time: (top + drop) / 2, value: peak * 0.98 });
+      points.push({ time: drop, value: peak * 0.9 });
+      points.push({ time: calm, value: rest });
+      // The water stirs a little during a long calm.
+      if (end - calm > 1.6) points.push({ time: (calm + end) / 2, value: stir });
+      if (end === seconds) points.push({ time: end, value: 0 });
+    };
+    add(left, -side);
+    add(right, side);
     start = end;
   }
-  return glideThrough(points);
+  return { left: glideThrough(left), right: glideThrough(right) };
 }
 
-/** One campfire crackle: a tiny burst of noise that rings briefly at a random pitch. */
-export function crackle(random: Random): Samples {
-  const pitch = 700 * (3200 / 700) ** random();
-  const decay = 0.001 + random() * 0.005;
-  const omega = (2 * Math.PI * pitch) / SAMPLE_RATE;
-  const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5
+/** A filter that rings briefly around one pitch. `omega` is that pitch in radians per sample. */
+function resonator(omega: number): (input: number) => number {
+  const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
   const a1 = 2 * pole * Math.cos(omega);
   const a2 = -pole * pole;
-  const out = new Float32Array(Math.floor(decay * 8 * SAMPLE_RATE));
   let previous = 0;
   let beforeThat = 0;
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SAMPLE_RATE;
-    const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.0003)) * Math.exp(-t / decay);
-    const value = burst + a1 * previous + a2 * beforeThat;
+  return (input) => {
+    const value = input + a1 * previous + a2 * beforeThat;
     beforeThat = previous;
     previous = value;
-    out[i] = value * Math.min(1, (out.length - i) / 200); // always end at silence
-  }
-  return scaleToPeak(out, 1);
+    return value;
+  };
 }
 
-/** The pulses of a snowy tree cricket, averaged over 37 chirps of a recording: 2, then 3, then 3. */
-const CHIRP_PULSES = [
-  { start: 0, length: 0.0175, level: 0.8 },
-  { start: 0.0245, length: 0.023, level: 0.92 },
-  { start: 0.06, length: 0.0185, level: 0.9 },
-  { start: 0.085, length: 0.02, level: 0.95 },
-  { start: 0.11, length: 0.0235, level: 1 },
-  { start: 0.147, length: 0.0195, level: 0.96 },
-  { start: 0.172, length: 0.02, level: 1 },
-  { start: 0.1965, length: 0.024, level: 0.99 },
-];
+interface Stereo {
+  left: Samples;
+  right: Samples;
+}
+
+/** Adds a crackle somewhere between left and right: a little louder and sooner in the nearer ear. */
+function placeCrackle({ left, right }: Stereo, start: number, crackle: Samples, level: number, random: Random): void {
+  const side = random() * 2 - 1;
+  const add = (out: Samples, delay: number, gain: number) => {
+    for (let i = 0; i < crackle.length; i++) out[(start + delay + i) % out.length] += crackle[i] * gain;
+  };
+  add(left, Math.round(Math.max(0, side) * 7), level * fromDecibels(-3 * side));
+  add(right, Math.round(Math.max(0, -side) * 7), level * fromDecibels(3 * side));
+}
+
+function crackle(random: Random): Samples {
+  const frequency = between(1400, 5000, random);
+  return burst({ frequency, q: 0.5, attack: 0.0001, decay: between(0.001, 0.007, random) }, random);
+}
 
 /**
- * One chirp of a snowy tree cricket: low, soft and almost a pure tone. Now and then the last group is missing.
- * A lower `speed` makes another cricket, slower and lower, and a higher one the opposite.
+ * The faint, constant ticking of a fire. There are too many ticks to schedule one by one without wasting battery.
+ * Ticks that run past the end wrap to the start.
  */
-export function chirp(speed: number, random: Random): Samples {
-  const pulses = random() < 0.05 ? CHIRP_PULSES.slice(0, 5) : CHIRP_PULSES;
-  const out = new Float32Array(Math.round((0.225 / speed) * CHIRP_RATE));
-  for (const pulse of pulses) {
-    const start = Math.round(((pulse.start + 0.0015 * random()) / speed) * CHIRP_RATE);
-    const length = Math.round(((pulse.length * (0.95 + 0.1 * random())) / speed) * CHIRP_RATE);
-    const level = pulse.level * (0.92 + 0.08 * random());
-    const pitch = speed * (2215 + 10 * (random() - 0.5));
-    let phase = 2 * Math.PI * random();
-    for (let i = 0; i < length; i++) {
-      const progress = i / length;
-      phase += (2 * Math.PI * (pitch - speed * 120 * progress)) / CHIRP_RATE; // each pulse slides down a little
-      const tone = Math.sin(phase) + 0.03 * Math.sin(2 * phase) + 0.015 * Math.sin(3 * phase);
-      out[start + i] = level * Math.sin(Math.PI * progress ** 0.85) * tone;
-    }
+export function emberLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = Math.floor(random() * length);
+    placeCrackle(out, start, crackle(random), fromDecibels(12 * random() ** 1.4 - 22), random);
   }
   return out;
 }
 
-/** Adds very faint, scattered echoes, as from leaves. They wrap, so a loop stays seamless. */
-function outdoors(samples: Samples, random: Random): Samples {
-  const out = samples.slice();
-  for (let echo = 0; echo < 12; echo++) {
-    const delay = 0.005 + 0.25 * random() ** 2;
-    const gain = (random() < 0.5 ? -0.07 : 0.07) * Math.exp(-delay / 0.04);
-    const shift = Math.round(delay * CHIRP_RATE);
-    for (let i = 0; i < out.length; i++) {
-      out[i] += gain * samples[i < shift ? i - shift + out.length : i - shift];
+/** A crackle loud enough to stand out, with a small thump under it. */
+export function pop(random: Random): Stereo {
+  const length = Math.ceil(0.07 * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  const thump = burst({ frequency: between(220, 700, random), q: 0.8, attack: 0.0004, decay: 0.006 }, random);
+  const snap = crackle(random);
+  const mixed = new Float32Array(Math.max(thump.length, snap.length));
+  snap.forEach((value, i) => (mixed[i] += value));
+  thump.forEach((value, i) => (mixed[i] += value * 0.3));
+  placeCrackle(out, 0, mixed, 1, random);
+  return out;
+}
+
+/** White noise in stereo, half of it shared by both ears, so that a swish is wide but still one thing. */
+function stereoNoise(length: number, random: Random): Stereo {
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    const shared = random() - 0.5;
+    left[i] = 1.4 * (shared + random() - 0.5);
+    right[i] = 1.4 * (shared + random() - 0.5);
+  }
+  return { left, right };
+}
+
+/** A swish changes slowly, so its filter and level are worked out once per this many samples. */
+const SWISH_STEP = 32;
+
+/**
+ * One palm frond moving in the breeze: noise that swells and dies away, with no sharp start, brighter as it
+ * gets louder. Its leaflets flutter irregularly. The noise is only read from, starting at a random place.
+ */
+export function swish(noise: Stereo, random: Random): Stereo {
+  const steps = Math.round((between(1.5, 3.8, random) * BURST_RATE) / SWISH_STEP);
+  const crest = 0.3 + 0.2 * random();
+  const pitch = between(1300, 3600, random);
+  const flutterRate = between(2.1, 5.3, random);
+  const tunings = new Float64Array(steps);
+  const levels = new Float64Array(steps + 1); // the last one stays at 0
+  let from = random();
+  let to = random();
+  let progress = 0;
+  let pace = flutterRate;
+  for (let step = 0; step < steps; step++) {
+    const time = step / steps;
+    const swell = 0.5 - 0.5 * Math.cos(Math.PI * (time < crest ? time / crest : (1 - time) / (1 - crest)));
+    const frequency = pitch * (0.55 + 0.45 * swell);
+    tunings[step] = Math.tan((Math.PI * frequency) / BURST_RATE);
+    const flutter = from + (to - from) * (0.5 - 0.5 * Math.cos(Math.PI * progress));
+    levels[step] = (swell ** 1.3 / Math.sqrt(frequency / 2000)) * (1 - 0.4 * flutter);
+    progress += (pace * SWISH_STEP) / BURST_RATE;
+    if (progress >= 1) {
+      progress = 0;
+      from = to;
+      to = random();
+      pace = flutterRate * (0.6 + 0.8 * random());
     }
+  }
+
+  const offset = Math.floor(random() * noise.left.length);
+  const shape = (input: Samples): Samples => {
+    const out = new Float32Array(steps * SWISH_STEP);
+    // A bandpass whose frequency can move while it runs (a state-variable filter, Q 0.7).
+    const damping = 1 / 0.7;
+    let state1 = 0;
+    let state2 = 0;
+    let read = offset;
+    for (let step = 0; step < steps; step++) {
+      const g = tunings[step];
+      const pass = 1 / (1 + g * (g + damping));
+      const change = (levels[step + 1] - levels[step]) / SWISH_STEP;
+      let level = levels[step];
+      const end = (step + 1) * SWISH_STEP;
+      for (let i = end - SWISH_STEP; i < end; i++) {
+        const band = pass * (state1 + g * (input[read] - state2));
+        const low = state2 + g * band;
+        state1 = 2 * band - state1;
+        state2 = 2 * low - state2;
+        out[i] = band * level;
+        level += change;
+        if (++read === input.length) read = 0;
+      }
+    }
+    return out;
+  };
+  return { left: shape(noise.left), right: shape(noise.right) };
+}
+
+/**
+ * A light breeze in palm leaves: many soft swishes that overlap, so that none stands out as a beat.
+ * They are evenly spread but never regular, or the breeze would come and go like waves on a shore.
+ * Swishes that run past the end wrap to the start.
+ */
+export function leafLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  const noise = stereoNoise(12 * BURST_RATE, random);
+  const add = (channel: Samples, start: number, samples: Samples, level: number) => {
+    for (let i = 0, at = start % length; i < samples.length; i++) {
+      channel[at] += samples[i] * level;
+      if (++at === length) at = 0;
+    }
+  };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = Math.floor(((count + 1.5 * random()) / perSecond) * BURST_RATE);
+    const level = -7 * random();
+    const side = random() * 2 - 1;
+    const { left, right } = swish(noise, random);
+    add(out.left, start, left, fromDecibels(level - 4 * side));
+    add(out.right, start, right, fromDecibels(level + 4 * side));
   }
   return out;
 }
 
-interface Cricket {
-  /** Changes both the pitch and the pace, so that each cricket is recognizable. */
-  speed: number;
-  level: number;
-  /** -1 (left) .. 1 (right) */
-  pan: number;
+/** Adds one bubble: a very short tone that starts softly and dies away. Past the end, it wraps to the start. */
+function addBubble(out: Samples, start: number, pitch: number, decay: number, level: number): void {
+  const length = Math.ceil(decay * 6 * BURST_RATE);
+  const angle = (2 * Math.PI * pitch) / BURST_RATE;
+  const turn = 2 * Math.cos(angle);
+  const fall = Math.exp(-1 / (decay * BURST_RATE));
+  const rise = Math.exp(-1 / (Math.min(0.003, 1.2 / pitch) * BURST_RATE));
+  let before = -Math.sin(angle);
+  let now = 0;
+  let missing = 1; // share of the fade-in still to come
+  for (let i = 0, at = start % out.length; i < length; i++) {
+    out[at] += now * level * (1 - missing) * Math.min(1, (length - 1 - i) / 48); // always end at silence
+    const next = turn * now - before; // the next step of a sine wave, without computing a sine
+    before = now;
+    now = next;
+    level *= fall;
+    missing *= rise;
+    if (++at === out.length) at = 0;
+  }
 }
 
-const CRICKETS: readonly Cricket[] = [
-  { speed: 1, level: 1, pan: 0 },
-  { speed: 0.93, level: 0.6, pan: -0.7 },
-  { speed: 1.07, level: 0.5, pan: 0.7 },
-];
-
 /**
- * Three snowy tree crickets, in stereo. Any of them calls with 6 to 10 slightly uneven chirps.
- * Then up to two others reply in a random order, and another one calls.
- * They never overlap: that makes a rough clash.
+ * Water bubbling over stones: gurgles at random times and places, each a quick bunch of bubbles around one pitch.
+ * The bubbles are too short to sound like notes, and they never slide up, or they would sound like a leaky pipe.
  */
-export function chirpLoop(seconds: number, random: Random): { left: Samples; right: Samples } {
-  const left = new Float32Array(Math.round(seconds * CHIRP_RATE));
-  const right = new Float32Array(left.length);
-  let time = 0;
-  const sing = ({ speed, level, pan }: Cricket, chirps: number) => {
-    const angle = ((pan + 1) * Math.PI) / 4;
-    // Stop early enough that the last chirp and the first don't run together across the join.
-    for (let count = 0; count < chirps && time < seconds - 0.5; count++) {
-      const start = Math.floor(time * CHIRP_RATE);
-      chirp(speed, random).forEach((value, i) => {
-        left[start + i] = value * level * Math.cos(angle);
-        right[start + i] = value * level * Math.sin(angle);
-      });
-      time += (0.564 / speed) * (0.92 + 0.16 * random());
+export function bubbleLoop(seconds: number, perSecond: number, random: Random): Stereo {
+  const length = Math.round(seconds * BURST_RATE);
+  const out = { left: new Float32Array(length), right: new Float32Array(length) };
+  for (let count = 0; count < seconds * perSecond; count++) {
+    const start = random() * seconds;
+    const center = between(500, 2600, random);
+    const strength = 0.8 * Math.log2(center / 1000) - 20 * random() ** 0.8;
+    const side = random() * 2 - 1;
+    const span = 0.03 + 0.22 * random();
+    const bubbles = 2 + Math.floor(9 * random() ** 2);
+    for (let i = 0; i < bubbles; i++) {
+      const pitch = center * between(0.72, 1.4, random);
+      const decay = between(0.0022, 0.009, random) * (1000 / pitch) ** 0.8;
+      const at = Math.floor((start + span * random()) * BURST_RATE);
+      const level = strength - 8 * random();
+      // The nearer ear hears it a little louder and sooner.
+      addBubble(out.left, at + Math.round(3 * (1 + side)), pitch, decay, fromDecibels(level - 3 * side));
+      addBubble(out.right, at + Math.round(3 * (1 - side)), pitch, decay, fromDecibels(level + 3 * side));
     }
-  };
-  const rest = (min: number, max: number) => {
-    time += min + random() * (max - min);
-  };
-  let last: Cricket | undefined;
-  while (time < seconds - 0.5) {
-    // Never the one that sang last: it would seem to go on instead of calling.
-    const callers = CRICKETS.filter((cricket) => cricket !== last);
-    const caller = callers[Math.floor(random() * callers.length)];
-    sing(caller, 6 + Math.floor(5 * random()));
-    last = caller;
-
-    const others = CRICKETS.filter((cricket) => cricket !== caller);
-    if (random() < 0.5) others.reverse();
-    const chance = random();
-    const replies = chance < 0.25 ? 0 : chance < 0.75 ? 1 : 2;
-    for (const cricket of others.slice(0, replies)) {
-      rest(0.4, 1.2);
-      sing(cricket, 3 + Math.floor(4 * random()));
-      last = cricket;
-    }
-    if (replies === 0) rest(1.5, 4.5);
-    else rest(0.4, 1.2);
   }
-  return { left: outdoors(left, random), right: outdoors(right, random) };
+  return out;
 }
 
 /** What a knock is made of: a burst of noise around each frequency. Higher parts fade sooner, as through a carriage floor. */
@@ -299,20 +445,12 @@ const KNOCK_PARTS = [
 export function knock(pitch: number, random: Random): Samples {
   const out = new Float32Array(Math.round(0.35 * KNOCK_RATE));
   for (const { frequency, level, decay } of KNOCK_PARTS) {
-    const omega = (2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE;
-    const pole = Math.exp(-omega / (2 * 1.5)); // Q 1.5: low enough not to ring like a drum
-    const a1 = 2 * pole * Math.cos(omega);
-    const a2 = -pole * pole;
+    const ring = resonator((2 * Math.PI * frequency * pitch * (0.95 + 0.1 * random())) / KNOCK_RATE);
     const part = new Float32Array(out.length);
-    let previous = 0;
-    let beforeThat = 0;
     for (let i = 0; i < part.length; i++) {
       const t = i / KNOCK_RATE;
       const burst = (random() * 2 - 1) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / decay);
-      const value = burst + a1 * previous + a2 * beforeThat;
-      beforeThat = previous;
-      previous = value;
-      part[i] = value * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
+      part[i] = ring(burst) * Math.min(1, (part.length - 1 - i) / 200); // always end at silence
     }
     scaleToPeak(part, level).forEach((value, i) => (out[i] += value));
   }
@@ -368,18 +506,25 @@ function toBuffer(sampleRate: number, ...channels: Samples[]): AudioBuffer {
 
 /** Generates every raw sound. Needs no AudioContext, so it can run before the first user gesture. */
 export function createSharedBuffers(random: Random): SharedBuffers {
+  const rain = dropLoop(30, 430, random);
+  const fire = emberLoop(30, 9, random);
   const buffers = {
     pink: toBuffer(SAMPLE_RATE, noiseLoop('pink', 10, random)),
     brown: toBuffer(SAMPLE_RATE, noiseLoop('brown', 10, random)),
-    taps: toBuffer(SAMPLE_RATE, tapLoop(20, 60, random)),
+    drops: toBuffer(BURST_RATE, rain.left, rain.right),
     gust: toBuffer(MOVEMENT_RATE, movementLoop(120, 2, 7, random)),
     drift: toBuffer(MOVEMENT_RATE, movementLoop(120, 4, 14, random)),
-    flicker: toBuffer(MOVEMENT_RATE, movementLoop(60, 0.3, 1.6, random)),
-    snaps: Array.from({ length: 64 }, () => toBuffer(SAMPLE_RATE, crackle(random))),
-    // Last, so that a seed still gives the same sounds above as before.
-    swell: toBuffer(MOVEMENT_RATE, swellLoop(120, random)),
+    embers: toBuffer(BURST_RATE, fire.left, fire.right),
+    pops: Array.from({ length: 96 }, () => {
+      const { left, right } = pop(random);
+      return toBuffer(BURST_RATE, left, right);
+    }),
   };
-  const { left, right } = chirpLoop(120, random);
-  const chirps = toBuffer(CHIRP_RATE, left, right);
-  return { ...buffers, chirps, knocks: toBuffer(KNOCK_RATE, trackLoop(120, random)) };
+  const waves = swellLoop(120, random);
+  const knocks = toBuffer(KNOCK_RATE, trackLoop(120, random));
+  const breeze = leafLoop(40, 7.9, random);
+  const swell = toBuffer(MOVEMENT_RATE, waves.left, waves.right);
+  const leaves = toBuffer(BURST_RATE, breeze.left, breeze.right);
+  const water = bubbleLoop(40, 18, random);
+  return { ...buffers, swell, knocks, leaves, bubbles: toBuffer(BURST_RATE, water.left, water.right) };
 }

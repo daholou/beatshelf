@@ -23,12 +23,11 @@ When something sounds wrong, run the listening page checks first (SPEC.md sectio
 - React 19, Vite, TypeScript (strict)
 - Tailwind CSS
 - Native Web Audio API: no audio libraries, no audio files
+- `i18next` and `react-i18next` for the French and English texts
 - `vite-plugin-pwa`
 - Vitest, Oxlint
 
 ## Commands
-
-Available once milestone 0 is done:
 
 - `npm run dev`: start the dev server
 - `npm run build`: type-check and build for production
@@ -54,6 +53,7 @@ Before calling a change done, run build, test and lint.
 ## Conventions
 
 - Named exports only, except where a tool requires a default export (such as `vite.config.ts`).
+- Never write a text for the user in a component: add it to both files in `src/i18n/`.
 - Put math in small pure functions and unit-test them: parameter mapping, URL encoding and decoding, sanitizing, buffer generation.
 - Don't unit-test the audio graph with mocks. Use the listening page: its checks for the math, the maintainer's ears for the sound.
 - Work through the milestones in SPEC.md in order, without building ahead.
