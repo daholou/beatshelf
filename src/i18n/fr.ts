@@ -6,8 +6,6 @@ const _ = '\u00a0';
 export const fr: Texts = {
   app: {
     yourMix: 'Votre mix',
-    undo: 'Annuler',
-    undoPreset: 'Annuler le préréglage',
     damagedLink: `Ce lien est illisible. Voici plutôt le préréglage «${_}{{preset}}${_}».`,
     soundFailed: 'Votre navigateur n’a pas pu lancer le son. Veuillez réessayer.',
   },

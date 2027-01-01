@@ -341,7 +341,7 @@ Layer defaults: `volume 0`, `pan 0`, `depth 0.7`, `muted false`. Every preset us
 | Palm Breeze | `moss` | `palm 0.6`, `wind 0.35` |
 | Forest Brook | `moss` | `stream 0.6`, `wind 0.35` |
 
-Choosing a preset replaces the whole mix, theme included. Until the next change, Undo brings back the mix from before, even after trying several presets. A preset is marked as active when the mix sounds exactly like it, whatever the theme.
+Choosing a preset replaces the whole mix, theme included, for good: there is no undo, because its purpose was unclear to new users. A preset is marked as active when the mix sounds exactly like it, whatever the theme.
 
 ## 7. Interface
 
@@ -352,12 +352,11 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - **Keyboard order:** the transport bar comes first, although it sits at the bottom of the screen, so Play is one Tab away.
 - **Scrolling:** only the area above the transport bar scrolls, not the page, so that phone browsers keep their toolbar still and the transport bar doesn't jump.
 - **Spatial pad:** the scene, with a handle for each layer that can be heard, and for the chosen one. X is pan. Y is depth: far is on the horizon (top) and near is at the bottom, by the listener. Nearer handles look larger (34–52 px), but the touch area is at least 44 px. The handle of a silent or muted layer is dimmed.
-- **Overlaps:** all layers start at the same place. Handles in exactly the same spot are drawn side by side, up to 66 px apart. This changes only the drawing, until one is dragged: it then starts from where it is seen. The others keep their seats, and the empty one stays free for the next sound that joins the spot. The row is centered on the spot only when the whole mix is replaced: at the start, by a link, a preset or Undo. Handles that are not being dragged glide to a new position in 0.15 s, or move at once with `prefers-reduced-motion`.
+- **Overlaps:** all layers start at the same place. Handles in exactly the same spot are drawn side by side, up to 66 px apart. This changes only the drawing, until one is dragged: it then starts from where it is seen. The others keep their seats, and the empty one stays free for the next sound that joins the spot. The row is centered on the spot only when the whole mix is replaced: at the start, by a link or a preset. Handles that are not being dragged glide to a new position in 0.15 s, or move at once with `prefers-reduced-motion`.
 - **Choosing a layer:** its row on the shelf chooses it, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the scene scrolls. A preset chooses the sound that decides the scene.
 - **Scenes:** seven still drawings. The loudest sound that can be heard among these decides: `rain` library window, `train` carriage, `crackle` campfire, `ocean` shore, `palm` palm grove, `stream` forest brook. Without any of them, it is the open field. Links therefore don't store it. A new scene fades in once, in 0.3 s, or appears at once with `prefers-reduced-motion`.
 - **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer. It also shows whether the sounds are playing (section 8).
 - **Language menu:** at the top right, a button with the current language that opens a list of both. The arrow keys move in the list, Enter chooses, Escape closes. It works like the menu of a desktop app, so Tab leaves it.
-- **Undo button:** at the top, beside the language menu, only when there is a preset to undo. Below 640 px it is an icon, because the word doesn't fit beside the title.
 - **Share button:** an icon in the transport bar. On a phone it is on the first line, beside "Playing", so that the master volume keeps its width. Its messages appear just above the bar, over the page, so nothing moves.
 - **Sleep timer:** under the shelf, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.

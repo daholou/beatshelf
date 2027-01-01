@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AudioEngine } from './audio/types.ts';
 import { LanguageMenu } from './components/LanguageMenu.tsx';
@@ -23,11 +23,12 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
     engine.subscribe,
     engine.getStatus,
   );
-  const { mix, replacement, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset, undoPreset } =
-    useMix(engine, initial);
+  const { mix, replacement, damagedLink, setMasterVolume, changeLayer, setTheme, choosePreset } = useMix(
+    engine,
+    initial,
+  );
   const [failed, setFailed] = useState(false);
   const [chosenId, setChosenId] = useState(() => layerToPlace(initial.mix.layers).id);
-  const presets = useRef<HTMLElement>(null);
 
   const preset = matchingPreset(mix);
   const title = preset ? t(`presets.${preset.id}`) : t('app.yourMix');
@@ -88,34 +89,11 @@ export function App({ engine, initial }: { engine: AudioEngine; initial: LoadedM
       {/* The space kept on both sides for a scrollbar lines the content up with the bar. */}
       <div className="min-h-0 flex-1 scroll-py-4 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         <div className="mx-auto grid max-w-2xl gap-5.5 px-4 pt-5 pb-7 wide:max-w-6xl wide:px-8 wide:pt-8">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <h1 className="mr-auto text-[1.75rem] sm:text-[2rem] wide:text-[2.5rem]">BeatShelf</h1>
-            <button
-              type="button"
-              aria-label={t('app.undoPreset')}
-              disabled={!undoPreset}
-              onClick={() => {
-                undoPreset?.();
-                presets.current?.querySelector('button')?.focus(); // this button is about to disappear
-              }}
-              title={t('app.undoPreset')}
-              className="chip focus-ring px-3 disabled:invisible sm:px-3.5"
-            >
-              {/* An icon on a phone, where the word doesn't fit beside the title. */}
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5 fill-none stroke-current stroke-2 sm:hidden"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M8 4 4 8l4 4M4 8h10a5.5 5.5 0 0 1 0 11H8" />
-              </svg>
-              <span className="hidden sm:inline">{t('app.undo')}</span>
-            </button>
             <LanguageMenu />
           </div>
-          <PresetPicker ref={presets} current={preset} onChoose={openPreset} />
+          <PresetPicker current={preset} onChoose={openPreset} />
           <div className="grid gap-7 wide:grid-cols-[minmax(0,1fr)_25rem] wide:items-start wide:gap-11">
             <SpatialPad
               layers={mix.layers}

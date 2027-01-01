@@ -50,7 +50,7 @@ export function LanguageMenu() {
   }
 
   return (
-    <div ref={root} className="relative ml-auto">
+    <div ref={root} className="relative">
       <button
         ref={button}
         type="button"
@@ -63,7 +63,7 @@ export function LanguageMenu() {
           event.preventDefault();
           setOpen(true);
         }}
-        className="chip focus-ring flex items-center gap-1 border border-edge px-2 sm:gap-2 sm:px-3.5"
+        className="chip focus-ring flex items-center gap-2 border border-edge"
       >
         <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />

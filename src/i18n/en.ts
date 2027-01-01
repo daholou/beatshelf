@@ -2,8 +2,6 @@
 export const en = {
   app: {
     yourMix: 'Your mix',
-    undo: 'Undo',
-    undoPreset: 'Undo preset',
     damagedLink: 'This link could not be read, so here is {{preset}} instead.',
     soundFailed: 'Your browser could not start the sound. Please try again.',
   },

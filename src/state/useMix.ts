@@ -12,8 +12,6 @@ export function useMix(engine: AudioEngine, initial: LoadedMix) {
   const [mix, setMix] = useState(initial.mix);
   const [replacement, setReplacement] = useState(initial.mix);
   const changed = mix !== loaded.mix;
-  const [replaced, setReplaced] = useState<{ by: MixState; mix: MixState }>();
-  const canUndo = replaced?.by === mix; // only until the next change
 
   function replaceMix(next: MixState) {
     setReplacement(next);
@@ -44,18 +42,12 @@ export function useMix(engine: AudioEngine, initial: LoadedMix) {
 
   return {
     mix,
-    /** The last mix that came as a whole: from the start, a link, a preset or Undo. */
+    /** The last mix that came as a whole: from the start, a link or a preset. */
     replacement,
     /** The link could not be read. False again after the first change. */
     damagedLink: loaded.damaged && !changed,
     /** Replaces the whole mix, theme included. */
-    choosePreset(preset: MixState) {
-      const next = { ...preset }; // a copy, so that it counts as a change
-      setReplaced({ by: next, mix: canUndo ? replaced.mix : mix });
-      replaceMix(next);
-    },
-    /** Brings back the mix from before the last presets. Undefined when there is none. */
-    undoPreset: canUndo ? () => replaceMix({ ...replaced.mix }) : undefined,
+    choosePreset: (preset: MixState) => replaceMix({ ...preset }), // a copy, so that it counts as a change
     setTheme: (theme: ThemeId) => setMix((now) => ({ ...now, theme })),
     setMasterVolume: (masterVolume: number) => setMix((now) => ({ ...now, masterVolume })),
     changeLayer: (id: LayerId, change: Partial<Omit<LayerState, 'id'>>) =>
