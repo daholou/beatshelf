@@ -13,7 +13,6 @@ export const PRESETS: readonly Preset[] = [
   { name: 'Midnight Train', mix: createMix('midnight', { brown: 0.5, wind: 0.2, drone: 0.25, train: 0.5 }) },
   { name: 'Campfire', mix: createMix('ember', { crackle: 0.7, wind: 0.35, brown: 0.45 }) },
   { name: 'Night Shore', mix: createMix('moss', { ocean: 0.65, wind: 0.35, brown: 0.3 }) },
-  { name: 'Summer Night', mix: createMix('moss', { crickets: 0.45, wind: 0.3, brown: 0.3 }) },
   { name: 'Palm Breeze', mix: createMix('moss', { palm: 0.6, wind: 0.35 }) },
 ];
 

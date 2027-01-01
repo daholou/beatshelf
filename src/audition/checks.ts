@@ -18,7 +18,6 @@ const EXPECTED_RANGE: Record<LayerId, readonly [number, number]> = {
   crackle: [200, 6000],
   drone: [40, 300],
   ocean: [40, 4000],
-  crickets: [1800, 2600],
   train: [50, 800],
   palm: [300, 9000],
 };

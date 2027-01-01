@@ -8,7 +8,6 @@ export interface SharedBuffers {
   gust: AudioBuffer;
   drift: AudioBuffer;
   swell: AudioBuffer;
-  chirps: AudioBuffer;
   knocks: AudioBuffer;
   embers: AudioBuffer;
   pops: AudioBuffer[];

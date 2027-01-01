@@ -1,6 +1,7 @@
 import { clamp } from '../audio/params.ts';
 
-export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone', 'ocean', 'crickets', 'train', 'palm'] as const;
+/** Old links may still contain `crickets`, a sound that was removed. Never use that id for another one. */
+export const LAYER_IDS = ['rain', 'brown', 'wind', 'crackle', 'drone', 'ocean', 'train', 'palm'] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
 export const LAYER_NAMES: Record<LayerId, string> = {
@@ -10,7 +11,6 @@ export const LAYER_NAMES: Record<LayerId, string> = {
   crackle: 'Campfire',
   drone: 'Warm Drone',
   ocean: 'Ocean Waves',
-  crickets: 'Night Crickets',
   train: 'Train Tracks',
   palm: 'Palm Leaves',
 };

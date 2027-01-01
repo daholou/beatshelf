@@ -48,7 +48,7 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 
 **Mono, stereo**
 - *Like:* one stream, or a pair for left and right.
-- *Here:* most sounds are mono, and panning turns them into stereo. The crickets, the rain, the campfire, the palm leaves and the wind are stereo from the start: the crickets sit in different places, the raindrops land all over the window, the crackles come from all over the fire, and the leaves and the wind surround you.
+- *Here:* most sounds are mono, and panning turns them into stereo. The rain, the campfire, the palm leaves, the wind and the waves are stereo from the start: the raindrops land all over the window, the crackles come from all over the fire, the leaves and the wind surround you, and the waves break along the beach.
 
 ## Loudness
 
@@ -143,11 +143,6 @@ Most nature sounds start as **noise**, the hiss of an untuned radio. Keep only t
 - *Like:* many slow, overlapping tasks: each starts and ends gently, so only the steady total is noticed.
 - *Hear:* one palm frond brushing past, getting louder and brighter, then fading. The *flutter* is the slight trembling of its leaflets. Too few swishes at once make a beat, and swishes that swell together sound like waves.
 - *Here:* the palm leaves layer.
-
-**Chirp, pulse**
-- *Like:* a short group of near-identical events. Each chirp is eight quick pulses, one per wing stroke.
-- *Hear:* one "crrick" of a cricket. The low pitch, the grouping of the pulses and their slight slide down keep it from sounding like an electronic beep.
-- *Here:* the cricket layer.
 
 **Movement (`gust`, `drift`, `swell`)**
 - *Like:* an animation that eases between random keyframes. It drives a setting and is never heard itself.

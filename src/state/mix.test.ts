@@ -78,7 +78,6 @@ test('sanitizing ignores unknown layers and duplicates, and adds missing layers 
     ['crackle', 0],
     ['drone', 0],
     ['ocean', 0],
-    ['crickets', 0],
     ['train', 0],
     ['palm', 0],
   ]);

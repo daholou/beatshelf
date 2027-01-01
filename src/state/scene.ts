@@ -8,7 +8,6 @@ const SCENES: Partial<Record<LayerId, SceneId>> = {
   train: 'train',
   crackle: 'fire',
   ocean: 'shore',
-  crickets: 'field',
   palm: 'palms',
 };
 

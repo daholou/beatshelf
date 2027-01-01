@@ -6,8 +6,6 @@ export type Samples = Float32Array<ArrayBuffer>;
 export const SAMPLE_RATE = 48000;
 /** Movement changes slowly, so it needs far fewer samples per second. */
 export const MOVEMENT_RATE = 8000;
-/** Chirps are low and stereo, so a lower rate saves memory. */
-export const CHIRP_RATE = 16000;
 /** Raindrops, crackles and leaves are dull and stereo, so half the usual rate saves memory. */
 export const BURST_RATE = 24000;
 /** Train knocks are dull, so a low rate is enough. */
@@ -386,116 +384,6 @@ export function leafLoop(seconds: number, perSecond: number, random: Random): St
   return out;
 }
 
-/** The pulses of a snowy tree cricket, averaged over 37 chirps of a recording: 2, then 3, then 3. */
-const CHIRP_PULSES = [
-  { start: 0, length: 0.0175, level: 0.8 },
-  { start: 0.0245, length: 0.023, level: 0.92 },
-  { start: 0.06, length: 0.0185, level: 0.9 },
-  { start: 0.085, length: 0.02, level: 0.95 },
-  { start: 0.11, length: 0.0235, level: 1 },
-  { start: 0.147, length: 0.0195, level: 0.96 },
-  { start: 0.172, length: 0.02, level: 1 },
-  { start: 0.1965, length: 0.024, level: 0.99 },
-];
-
-/**
- * One chirp of a snowy tree cricket: low, soft and almost a pure tone. Now and then the last group is missing.
- * A lower `speed` makes another cricket, slower and lower, and a higher one the opposite.
- */
-export function chirp(speed: number, random: Random): Samples {
-  const pulses = random() < 0.05 ? CHIRP_PULSES.slice(0, 5) : CHIRP_PULSES;
-  const out = new Float32Array(Math.round((0.225 / speed) * CHIRP_RATE));
-  for (const pulse of pulses) {
-    const start = Math.round(((pulse.start + 0.0015 * random()) / speed) * CHIRP_RATE);
-    const length = Math.round(((pulse.length * (0.95 + 0.1 * random())) / speed) * CHIRP_RATE);
-    const level = pulse.level * (0.92 + 0.08 * random());
-    const pitch = speed * (2215 + 10 * (random() - 0.5));
-    let phase = 2 * Math.PI * random();
-    for (let i = 0; i < length; i++) {
-      const progress = i / length;
-      phase += (2 * Math.PI * (pitch - speed * 120 * progress)) / CHIRP_RATE; // each pulse slides down a little
-      const tone = Math.sin(phase) + 0.03 * Math.sin(2 * phase) + 0.015 * Math.sin(3 * phase);
-      out[start + i] = level * Math.sin(Math.PI * progress ** 0.85) * tone;
-    }
-  }
-  return out;
-}
-
-/** Adds very faint, scattered echoes, as from leaves. They wrap, so a loop stays seamless. */
-function outdoors(samples: Samples, random: Random): Samples {
-  const out = samples.slice();
-  for (let echo = 0; echo < 12; echo++) {
-    const delay = 0.005 + 0.25 * random() ** 2;
-    const gain = (random() < 0.5 ? -0.07 : 0.07) * Math.exp(-delay / 0.04);
-    const shift = Math.round(delay * CHIRP_RATE);
-    for (let i = 0; i < out.length; i++) {
-      out[i] += gain * samples[i < shift ? i - shift + out.length : i - shift];
-    }
-  }
-  return out;
-}
-
-interface Cricket {
-  /** Changes both the pitch and the pace, so that each cricket is recognizable. */
-  speed: number;
-  level: number;
-  /** -1 (left) .. 1 (right) */
-  pan: number;
-}
-
-const CRICKETS: readonly Cricket[] = [
-  { speed: 1, level: 1, pan: 0 },
-  { speed: 0.93, level: 0.6, pan: -0.7 },
-  { speed: 1.07, level: 0.5, pan: 0.7 },
-];
-
-/**
- * Three snowy tree crickets, in stereo. Any of them calls with 6 to 10 slightly uneven chirps.
- * Then up to two others reply in a random order, and another one calls.
- * They never overlap: that makes a rough clash.
- */
-export function chirpLoop(seconds: number, random: Random): { left: Samples; right: Samples } {
-  const left = new Float32Array(Math.round(seconds * CHIRP_RATE));
-  const right = new Float32Array(left.length);
-  let time = 0;
-  const sing = ({ speed, level, pan }: Cricket, chirps: number) => {
-    const angle = ((pan + 1) * Math.PI) / 4;
-    // Stop early enough that the last chirp and the first don't run together across the join.
-    for (let count = 0; count < chirps && time < seconds - 0.5; count++) {
-      const start = Math.floor(time * CHIRP_RATE);
-      chirp(speed, random).forEach((value, i) => {
-        left[start + i] = value * level * Math.cos(angle);
-        right[start + i] = value * level * Math.sin(angle);
-      });
-      time += (0.564 / speed) * (0.92 + 0.16 * random());
-    }
-  };
-  const rest = (min: number, max: number) => {
-    time += min + random() * (max - min);
-  };
-  let last: Cricket | undefined;
-  while (time < seconds - 0.5) {
-    // Never the one that sang last: it would seem to go on instead of calling.
-    const callers = CRICKETS.filter((cricket) => cricket !== last);
-    const caller = callers[Math.floor(random() * callers.length)];
-    sing(caller, 6 + Math.floor(5 * random()));
-    last = caller;
-
-    const others = CRICKETS.filter((cricket) => cricket !== caller);
-    if (random() < 0.5) others.reverse();
-    const chance = random();
-    const replies = chance < 0.25 ? 0 : chance < 0.75 ? 1 : 2;
-    for (const cricket of others.slice(0, replies)) {
-      rest(0.4, 1.2);
-      sing(cricket, 3 + Math.floor(4 * random()));
-      last = cricket;
-    }
-    if (replies === 0) rest(1.5, 4.5);
-    else rest(0.4, 1.2);
-  }
-  return { left: outdoors(left, random), right: outdoors(right, random) };
-}
-
 /** What a knock is made of: a burst of noise around each frequency. Higher parts fade sooner, as through a carriage floor. */
 const KNOCK_PARTS = [
   { frequency: 95, level: 0.55, decay: 0.07 },
@@ -585,10 +473,8 @@ export function createSharedBuffers(random: Random): SharedBuffers {
     }),
   };
   const waves = swellLoop(120, random);
-  const { left, right } = chirpLoop(120, random);
-  const chirps = toBuffer(CHIRP_RATE, left, right);
   const knocks = toBuffer(KNOCK_RATE, trackLoop(120, random));
   const breeze = leafLoop(40, 7.9, random);
   const swell = toBuffer(MOVEMENT_RATE, waves.left, waves.right);
-  return { ...buffers, swell, chirps, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
+  return { ...buffers, swell, knocks, leaves: toBuffer(BURST_RATE, breeze.left, breeze.right) };
 }
