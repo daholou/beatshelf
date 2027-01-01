@@ -6,7 +6,7 @@ Values marked *(tune)* are starting points to adjust by ear. When one changes, u
 
 ## 1. Product
 
-BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends nine generated sounds, places each one left/right and near/far, and shares the result as a link. It is installable and works offline.
+BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends nine generated sounds, places each one left/right and near/far, and shares the result as a link. The interface is in French and English. It is installable and works offline.
 
 - No backend, no accounts, no recorded audio files.
 - Nothing plays until the user presses play, including when opening a shared link: browsers require a user gesture.
@@ -299,7 +299,7 @@ export interface MixState {
 }
 ```
 
-`MixState` is exactly what a link shares. **Not shared:** whether it is playing, master mute, and the sleep timer.
+`MixState` is exactly what a link shares. **Not shared:** whether it is playing, master mute, the sleep timer, and the language.
 
 React owns `MixState` and passes each change to `engine.applyMix()`.
 
@@ -307,7 +307,7 @@ React owns `MixState` and passes each change to `engine.applyMix()`.
 
 1. Round numbers to 2 decimals, `JSON.stringify`, then base64url without padding.
 2. Write `#s=<encoded>` with `history.replaceState()`, 300 ms after the last change. Assigning `location.hash` would add a Back-button entry each time.
-3. The Share button writes any pending change first, then copies the URL. Where the browser doesn't allow copying (it needs https or localhost), it shows the URL selected in a box instead.
+3. The Share button writes any pending change first, then opens the browser's share window with the URL. Closing that window does nothing more. Where there is none, it copies the URL and says so for 4 s. Where the browser doesn't allow copying either (both need https or localhost), it shows the URL selected in a box instead.
 
 The address stays plain until the first change.
 
@@ -356,10 +356,20 @@ Choosing a preset replaces the whole mix, theme included. Until the next change,
 - **Choosing a layer:** its row on the shelf chooses it, which brings its handle to the front. Touching a handle chooses it too, and it moves only once dragged at least 4 px. Swiping over the rest of the scene scrolls. A preset chooses the sound that decides the scene.
 - **Scenes:** seven still drawings. The loudest sound that can be heard among these decides: `rain` library window, `train` carriage, `crackle` campfire, `ocean` shore, `palm` palm grove, `stream` forest brook. Without any of them, it is the open field. Links therefore don't store it. A new scene fades in once, in 0.3 s, or appears at once with `prefers-reduced-motion`.
 - **Transport bar:** play/pause, master volume, master mute, and the time left on the sleep timer. It also shows whether the sounds are playing (section 8).
-- **Share and Undo buttons:** at the top, beside the title. Undo shows only when there is a preset to undo. In the transport bar, they would leave too little room for the master volume on a small phone.
+- **Language menu:** at the top right, a button with the current language that opens a list of both. The arrow keys move in the list, Enter chooses, Escape closes. It works like the menu of a desktop app, so Tab leaves it.
+- **Undo button:** at the top, beside the language menu, only when there is a preset to undo. Below 640 px it is an icon, because the word doesn't fit beside the title.
+- **Share button:** an icon in the transport bar. On a phone it is on the first line, beside "Playing", so that the master volume keeps its width. Its messages appear just above the bar, over the page, so nothing moves.
 - **Sleep timer:** under the shelf, because the transport bar has no room on a small phone. It is available only while playing: 15, 30 or 60 minutes. The last 30 s fade to silence, then the app pauses. The whole fade is scheduled on the audio clock when the timer starts. Pausing or cancelling clears it; cancelling mid-fade returns to normal level.
 - **Shortcuts:** `Space` plays/pauses, `M` toggles master mute. `Space` is ignored while a button or other control has focus, because it already activates that control.
 - **Accessibility:** two labelled range inputs (pan, depth) move the chosen layer, so the pad works by keyboard and screen reader. The pad itself is hidden from screen readers.
+
+### Languages
+
+- Every text is in `src/i18n/en.ts` and `src/i18n/fr.ts`, the names of sounds, presets and themes included. This file uses the English ones. Both languages are part of the app, so they work offline, and the build fails if one lacks a text.
+- **First visit:** the first of the browser's preferred languages that we have, or else English. Choosing one in the menu saves it in `localStorage` under `beatshelf.language`. Links don't include it.
+- Changing the language changes only texts: the sound and the mix stay as they are. The page's `lang` and the lock screen's title follow.
+- French addresses the user as "vous", and puts a non-breaking space before `%` and `:`.
+- Only in English: the listening page, and the description in `index.html` and in the installed app's manifest, which can't follow the menu.
 
 ### Installed app
 
@@ -450,13 +460,18 @@ beatshelf/
     │   ├── checks.ts          # the automatic checks
     │   └── analysis.ts        # peak, loudness, energy by frequency (tested)
     ├── state/
-    │   ├── mix.ts             # MixState types, layer names, defaults, changes, sanitizing (tested)
+    │   ├── mix.ts             # MixState types, defaults, changes, sanitizing (tested)
     │   ├── presets.ts         # (tested)
     │   ├── scene.ts           # which scene belongs to a mix (tested)
     │   ├── savedMix.ts        # the last mix, kept on the device (tested)
     │   ├── mediaSession.ts    # lock-screen play and pause
     │   ├── urlState.ts        # encode/decode (tested)
     │   └── useMix.ts          # React state, connected to engine and URL
+    ├── i18n/
+    │   ├── en.ts              # every text, in English
+    │   ├── fr.ts              # the same in French
+    │   ├── language.ts        # which language to start in, and saving it (tested)
+    │   └── i18n.ts            # sets up i18next (tested)
     └── components/
         ├── Shelf.tsx          # volume, mute and choice of each sound
         ├── Slider.tsx         # shared by the shelf, the transport bar and the pad
@@ -469,7 +484,10 @@ beatshelf/
         ├── LayerIcon.tsx
         ├── format.ts          # values in words (tested)
         ├── TransportBar.tsx
-        ├── ShareButton.tsx
+        ├── LanguageMenu.tsx
+        ├── ShareNote.tsx      # "Link copied", or the link to copy by hand
+        ├── useShare.ts
+        ├── shareLink.ts       # share window, copy, or by hand (tested)
         ├── PresetPicker.tsx
         ├── SleepTimer.tsx
         ├── ChoiceChips.tsx    # a row of choices: sleep timer, themes

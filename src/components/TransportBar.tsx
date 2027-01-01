@@ -1,10 +1,12 @@
+import type { Ref } from 'react';
+import { useTranslation } from 'react-i18next';
 import { clock, percent } from './format.ts';
 import { MuteButton } from './MuteButton.tsx';
 import { Slider } from './Slider.tsx';
 
 interface Props {
   playing: boolean;
-  /** The preset's name, or "Your mix" */
+  /** What is playing, in words */
   title: string;
   /** null without a sleep timer */
   sleepRemainingSec: number | null;
@@ -13,24 +15,27 @@ interface Props {
   onTogglePlay: () => void;
   onVolumeChange: (volume: number) => void;
   onToggleMute: () => void;
+  onShare: () => void;
+  shareButton: Ref<HTMLButtonElement>;
 }
 
 export function TransportBar(props: Props) {
+  const { t } = useTranslation();
   const { playing, title, sleepRemainingSec, volume, muted } = props;
-  const { onTogglePlay, onVolumeChange, onToggleMute } = props;
+  const { onTogglePlay, onVolumeChange, onToggleMute, onShare, shareButton } = props;
   return (
     <section
-      aria-label="Playback"
-      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 wide:grid-cols-[14rem_auto_1fr_auto] wide:gap-x-5"
+      aria-label={t('playback.label')}
+      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 wide:grid-cols-[16rem_auto_1fr_auto_auto] wide:gap-x-5"
     >
       {/* With the button, this shows whether the sounds are playing. Nothing moves, to spare the battery. */}
-      <p className={`col-span-full truncate wide:col-span-1 ${playing ? '' : 'text-dim'}`}>
+      <p className={`col-span-2 row-start-1 truncate wide:col-span-1 ${playing ? '' : 'text-dim'}`}>
         {playing ? (
           <>
-            <span className="font-bold text-accent">Playing</span> {title}
+            <span className="font-bold text-accent">{t('playback.playing')}</span> {title}
           </>
         ) : (
-          'Paused'
+          t('playback.paused')
         )}
       </p>
       <button
@@ -46,7 +51,7 @@ export function TransportBar(props: Props) {
           <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
             <path d={playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'} />
           </svg>
-          {playing ? 'Pause' : 'Play'}
+          {t(playing ? 'playback.pause' : 'playback.play')}
         </span>
         {sleepRemainingSec !== null && (
           // Hidden from screen readers, so the button's name doesn't change every second.
@@ -57,18 +62,37 @@ export function TransportBar(props: Props) {
       </button>
       <div className={`min-w-0 ${muted ? 'text-dim' : ''}`}>
         <div className="flex justify-between text-sm">
-          <span>Master</span>
-          <span className="tabular-nums">{percent(volume)}</span>
+          <span>{t('playback.master')}</span>
+          <span className="tabular-nums">{percent(t, volume)}</span>
         </div>
         <Slider
-          label="Master volume"
+          label={t('playback.masterVolume')}
           value={volume}
-          valueText={percent(volume)}
+          valueText={percent(t, volume)}
           dimmed={muted}
           onChange={onVolumeChange}
         />
       </div>
-      <MuteButton label="Mute everything" muted={muted} onToggle={onToggleMute} />
+      <MuteButton label={t('playback.muteAll')} muted={muted} onToggle={onToggleMute} />
+      {/* On a phone, on the first line, so that the volume keeps its width. */}
+      <button
+        ref={shareButton}
+        type="button"
+        aria-label={t('share.button')}
+        title={t('share.button')}
+        onClick={onShare}
+        className="focus-ring col-start-3 row-start-1 -my-1.5 grid size-11 place-items-center rounded-full text-ink hover:bg-hover wide:col-start-5 wide:my-0 wide:-ml-3"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-5 fill-none stroke-current stroke-2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 10H5v11h14V10h-3M12 15V3M8 7l4-4 4 4" />
+        </svg>
+      </button>
     </section>
   );
 }

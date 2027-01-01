@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PRESETS, type Preset } from '../state/presets.ts';
 
 interface Props {
@@ -9,17 +10,18 @@ interface Props {
 }
 
 export function PresetPicker({ current, onChoose, ref }: Props) {
+  const { t } = useTranslation();
   return (
-    <section ref={ref} aria-label="Presets" className="flex flex-wrap gap-2">
+    <section ref={ref} aria-label={t('presets.title')} className="flex flex-wrap gap-2">
       {PRESETS.map((preset) => (
         <button
-          key={preset.name}
+          key={preset.id}
           type="button"
           aria-pressed={preset === current}
           onClick={() => onChoose(preset)}
           className={`chip focus-ring ${preset === current ? 'chip-on' : ''}`}
         >
-          {preset.name}
+          {t(`presets.${preset.id}`)}
         </button>
       ))}
     </section>

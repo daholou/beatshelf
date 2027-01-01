@@ -4,10 +4,10 @@ import { DEFAULT_MIX, matchingPreset, PRESETS } from './presets.ts';
 import { decodeMix, encodeMix } from './urlState.ts';
 
 test('a preset is recognized, also after a trip through a link or with another theme', () => {
-  for (const { name, mix } of PRESETS) {
-    expect(matchingPreset(mix)?.name).toBe(name);
-    expect(matchingPreset(decodeMix(encodeMix(mix)).mix)?.name).toBe(name);
-    expect(matchingPreset({ ...mix, theme: 'ember' })?.name).toBe(name);
+  for (const { id, mix } of PRESETS) {
+    expect(matchingPreset(mix)?.id).toBe(id);
+    expect(matchingPreset(decodeMix(encodeMix(mix)).mix)?.id).toBe(id);
+    expect(matchingPreset({ ...mix, theme: 'ember' })?.id).toBe(id);
   }
 });
 

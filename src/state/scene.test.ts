@@ -4,13 +4,13 @@ import { PRESETS } from './presets.ts';
 import { layerToPlace, sceneFor } from './scene.ts';
 
 test('every preset opens its own scene', () => {
-  expect(PRESETS.map(({ name, mix }) => [name, sceneFor(mix.layers)])).toEqual([
-    ['Library Rain', 'library'],
-    ['Midnight Train', 'train'],
-    ['Campfire', 'fire'],
-    ['Night Shore', 'shore'],
-    ['Palm Breeze', 'palms'],
-    ['Forest Brook', 'brook'],
+  expect(PRESETS.map(({ id, mix }) => [id, sceneFor(mix.layers)])).toEqual([
+    ['library', 'library'],
+    ['train', 'train'],
+    ['campfire', 'fire'],
+    ['shore', 'shore'],
+    ['palms', 'palms'],
+    ['brook', 'brook'],
   ]);
 });
 

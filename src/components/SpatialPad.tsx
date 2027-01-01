@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { panFromX } from '../audio/params.ts';
-import { isSilent, LAYER_NAMES, type LayerId, type LayerState } from '../state/mix.ts';
+import { isSilent, type LayerId, type LayerState } from '../state/mix.ts';
 import { sceneFor } from '../state/scene.ts';
 import { depthText, panText } from './format.ts';
 import { LayerIcon } from './LayerIcon.tsx';
@@ -29,8 +30,9 @@ interface Props {
 
 /** A still scene with the sounds in it: far on the horizon, near at the bottom. */
 export function SpatialPad({ layers, arrangement, chosenId, onChoose, onChange }: Props) {
+  const { t } = useTranslation();
   const chosen = layers.find(({ id }) => id === chosenId) ?? layers[0];
-  const name = LAYER_NAMES[chosen.id];
+  const name = t(`layers.${chosen.id}`);
   const shown = layers.filter((layer) => !isSilent(layer) || layer === chosen);
 
   // Seats depend on the previous ones, so they are updated here only when something changed.
@@ -49,10 +51,10 @@ export function SpatialPad({ layers, arrangement, chosenId, onChoose, onChange }
         className="relative aspect-square overflow-hidden rounded-[1.125rem] bg-sky text-sm select-none sm:aspect-6/5"
       >
         <SceneArt scene={sceneFor(layers)} />
-        <span className="scene-label top-1/4 left-1/2 -translate-x-1/2">Far</span>
-        <span className="scene-label bottom-2.5 left-1/2 -translate-x-1/2">Near</span>
-        <span className="scene-label top-[58%] left-2.5">Left</span>
-        <span className="scene-label top-[58%] right-2.5">Right</span>
+        <span className="scene-label top-1/4 left-1/2 -translate-x-1/2">{t('scene.far')}</span>
+        <span className="scene-label bottom-2.5 left-1/2 -translate-x-1/2">{t('scene.near')}</span>
+        <span className="scene-label top-[58%] left-2.5">{t('scene.left')}</span>
+        <span className="scene-label top-[58%] right-2.5">{t('scene.right')}</span>
         {/* The ground, from the horizon down. Inset, so that handles stay inside the scene. */}
         <div className="absolute inset-x-8.5 top-[31%] bottom-[12%]">
           {shown.map((layer, i) => (
@@ -69,18 +71,18 @@ export function SpatialPad({ layers, arrangement, chosenId, onChoose, onChange }
       </div>
 
       <h2 id="pad" className="mt-4 text-xl">
-        Place {name}
+        {t('scene.title', { name })}
       </h2>
       <div className="mt-1.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
         <div>
           <div className="flex justify-between">
-            <span>Left / right</span>
-            <span className="tabular-nums">{panText(chosen.pan)}</span>
+            <span>{t('scene.pan')}</span>
+            <span className="tabular-nums">{panText(t, chosen.pan)}</span>
           </div>
           <Slider
-            label={`${name}, left to right`}
+            label={t('scene.panOf', { name })}
             value={chosen.pan}
-            valueText={panText(chosen.pan)}
+            valueText={panText(t, chosen.pan)}
             min={-1}
             centered
             dimmed={isSilent(chosen)}
@@ -89,13 +91,13 @@ export function SpatialPad({ layers, arrangement, chosenId, onChoose, onChange }
         </div>
         <div>
           <div className="flex justify-between">
-            <span>Far / near</span>
-            <span className="tabular-nums">{depthText(chosen.depth)}</span>
+            <span>{t('scene.depth')}</span>
+            <span className="tabular-nums">{depthText(t, chosen.depth)}</span>
           </div>
           <Slider
-            label={`${name}, far to near`}
+            label={t('scene.depthOf', { name })}
             value={chosen.depth}
-            valueText={depthText(chosen.depth)}
+            valueText={depthText(t, chosen.depth)}
             dimmed={isSilent(chosen)}
             onChange={(depth) => onChange(chosen.id, { depth })}
           />
@@ -114,6 +116,8 @@ interface HandleProps {
 }
 
 function Handle({ layer, seat, chosen, onChoose, onMove }: HandleProps) {
+  const { t } = useTranslation();
+  const name = t(`layers.${layer.id}`);
   const drag = useRef<{ x: number; y: number; place: Place; moving: boolean }>(undefined);
   const [held, setHeld] = useState(false);
   const { x, y } = padPosition(layer);
@@ -153,7 +157,7 @@ function Handle({ layer, seat, chosen, onChoose, onMove }: HandleProps) {
 
   return (
     <div
-      title={LAYER_NAMES[layer.id]}
+      title={name}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={end}
@@ -177,7 +181,7 @@ function Handle({ layer, seat, chosen, onChoose, onMove }: HandleProps) {
           className="absolute rounded-md bg-land px-1.5 font-semibold whitespace-nowrap"
           style={{ top: `calc(50% + ${size / 2 + 7}px)` }}
         >
-          {LAYER_NAMES[layer.id]}
+          {name}
         </span>
       )}
     </div>
