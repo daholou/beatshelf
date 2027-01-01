@@ -4,6 +4,7 @@ export type Language = (typeof LANGUAGES)[number];
 /** Each in its own language, so that everyone can find theirs. */
 export const LANGUAGE_NAMES: Record<Language, string> = { fr: 'Français', en: 'English' };
 
+// The app's first name. Changing it would lose what people have saved.
 const KEY = 'beatshelf.language';
 
 /** The saved language, or else the first of the browser's languages that we have, or English. */

@@ -4,7 +4,7 @@ Every audio term used in [SPEC.md](../SPEC.md), with no music background assumed
 
 ## The one-minute version
 
-Sound is a stream of numbers, tens of thousands per second, that tells a speaker how to move. BeatShelf generates those numbers instead of playing a recording.
+Sound is a stream of numbers, tens of thousands per second, that tells a speaker how to move. Sonombre generates those numbers instead of playing a recording.
 
 Think of a Unix pipeline: a **source** produces a stream, **filters** transform it, and the result goes to the speakers.
 

@@ -1,6 +1,7 @@
 import type { MixState } from './mix.ts';
 import { decodeMix, encodeMix, hasLink, type LoadedMix } from './urlState.ts';
 
+// The app's first name. Changing it would lose what people have saved.
 const KEY = 'beatshelf.mix';
 
 /** The mix to open: the link's if there is one, otherwise the last one saved, or the default. */

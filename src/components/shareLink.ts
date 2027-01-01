@@ -33,7 +33,7 @@ export function browserWays(): Ways {
   // Missing in some browsers, whatever the types say.
   const { clipboard } = navigator as { clipboard?: Clipboard };
   return {
-    share: 'share' in navigator ? (url) => navigator.share({ title: 'BeatShelf', url }) : undefined,
+    share: 'share' in navigator ? (url) => navigator.share({ title: 'Sonombre', url }) : undefined,
     copy: clipboard && ((link) => clipboard.writeText(link)),
   };
 }

@@ -1,6 +1,6 @@
-# BeatShelf: Project Guide for Claude Code
+# Sonombre: Project Guide for Claude Code
 
-BeatShelf is an installable, offline-first ambient soundscape mixer. All sound is synthesized in the browser with the Web Audio API, and a mix is shared through the URL hash. There is no backend.
+Sonombre is an installable, offline-first ambient soundscape mixer. All sound is synthesized in the browser with the Web Audio API, and a mix is shared through the URL hash. There is no backend.
 
 ## Where things are written
 

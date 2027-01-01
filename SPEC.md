@@ -1,4 +1,4 @@
-# BeatShelf: Specification
+# Sonombre: Specification
 
 What we build. This file owns every number, formula, type and name. How to work in the repo is in [CLAUDE.md](CLAUDE.md). Audio terms are explained in plain language in [docs/AUDIO-PRIMER.md](docs/AUDIO-PRIMER.md).
 
@@ -6,7 +6,7 @@ Values marked *(tune)* are starting points to adjust by ear. When one changes, u
 
 ## 1. Product
 
-BeatShelf is an ambient soundscape mixer that runs entirely in the browser. The user blends nine generated sounds, places each one left/right and near/far, and shares the result as a link. The interface is in French and English. It is installable and works offline.
+Sonombre is an ambient soundscape mixer that runs entirely in the browser. The user blends nine generated sounds, places each one left/right and near/far, and shares the result as a link. The interface is in French and English. It is installable and works offline.
 
 - No backend, no accounts, no recorded audio files.
 - Nothing plays until the user presses play, including when opening a shared link: browsers require a user gesture.
@@ -313,7 +313,7 @@ The address stays plain until the first change.
 
 ### Remembering the last mix
 
-Whenever the URL is written, the same text is saved on the device (`localStorage`, key `beatshelf.mix`). The plain address, which is also what the installed app opens, gives the saved mix, or the default preset the first time. A link always wins, and opening one doesn't replace the saved mix until the first change. Saved data goes through the same checks as a link. If it is damaged or storage is blocked, the default preset opens without a message.
+Whenever the URL is written, the same text is saved on the device (`localStorage`, key `beatshelf.mix`). The keys keep the name the app had until 2027-01-01, BeatShelf, so that nobody loses what they saved. The plain address, which is also what the installed app opens, gives the saved mix, or the default preset the first time. A link always wins, and opening one doesn't replace the saved mix until the first change. Saved data goes through the same checks as a link. If it is damaged or storage is blocked, the default preset opens without a message.
 
 ### Reading the URL
 
